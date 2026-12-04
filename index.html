@@ -58,6 +58,7 @@ input,select{background:var(--card);border:1px solid var(--line);border-radius:8
   <button type="button" data-s="lauf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 13V9M10 2h4M12 2v3"/></svg>Lauftests</button>
   <button type="button" data-s="regel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="5" width="9" height="14" rx="1.5" transform="rotate(-8 8.5 12)"/><rect x="11" y="4" width="9" height="14" rx="1.5" transform="rotate(8 15.5 11)"/></svg>Regeltest</button>
   <button type="button" data-s="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></svg>Verlauf</button>
+  <button type="button" data-s="tt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.5 10h7M8.5 14h7M8.5 18h4"/></svg>Testtag</button>
 </nav>
 <nav class="tabs" id="tabs" role="tablist" aria-label="Lauftest wählen"></nav>
 
@@ -649,6 +650,62 @@ a.mail{color:var(--y);font-weight:600}.rv a.mail{color:var(--g)}
 }
 ]</script>
 
+<style>
+.tt{padding:12px max(5vw,16px) 48px;max-width:1240px;margin:auto}
+.tt h2{font-size:clamp(30px,4vw,40px);margin-bottom:12px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:4px 14px}
+.tt .panel label{margin-top:8px}
+.tt textarea{width:100%;min-height:80px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;font:16px/1.4 Barlow,sans-serif;color:var(--ink)}
+.pcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:14px;margin-top:16px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.pch{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.pch b{font-family:"Barlow Condensed";font-size:24px;line-height:1.1}
+.pch button{min-height:36px;padding:0 10px;background:transparent;border:1px solid var(--line);font-size:14px}
+.badge{font-size:13px;font-weight:600;padding:3px 9px;border-radius:20px;white-space:nowrap;background:var(--bg);color:var(--mute)}
+.badge.ok{background:#17803d;color:#fff}.badge.no{background:#e0262b;color:#fff}
+.pc label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 6px}
+.grp button{min-height:36px;padding:0 14px;background:var(--bg);border:1px solid var(--line);font-size:15px}
+.grp button[aria-pressed=true]{background:var(--board);color:var(--y);border-color:var(--board)}
+.gh{font-size:13px;color:var(--mute)}
+.pcn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.pcn select,.ivr select{font-size:15px;min-height:40px}
+.sg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.sg input{text-align:center;padding:0 2px;min-height:44px;font-variant-numeric:tabular-nums}
+.sg input.ok{border-color:#17803d;background:light-dark(#e3f5e9,#12301d)}.sg input.no{border-color:#e0262b;background:light-dark(#fbe1e2,#3a1415)}
+.sg input.ex{border-style:dashed}
+.ivr{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px}
+@media(max-width:600px){.pcn{grid-template-columns:minmax(0,1fr)}}
+#ttPrint{display:none}
+@media print{
+ body>*:not(#ttPrint){display:none!important}
+ #ttPrint{display:block!important;color:#000;background:#fff;font:10pt/1.3 Barlow,Arial,sans-serif}
+ body{background:#fff;padding:0!important}
+ @page{size:A4 landscape;margin:10mm}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+#ttPrint h1{font:700 18pt "Barlow Condensed",Arial;margin:0}
+#ttPrint .meta{margin:2pt 0 8pt;color:#333}
+#ttPrint table{width:100%;border-collapse:collapse;margin:0;background:#fff;border-radius:0}
+#ttPrint th,#ttPrint td{border:1px solid #888;padding:3pt 4pt;font-size:9pt;text-align:center;color:#000}
+#ttPrint th{background:#eee;font-weight:700}
+#ttPrint td.l{text-align:left}
+#ttPrint .g{background:#c9ecd4}#ttPrint .r{background:#f6c5c7}
+#ttPrint .foot{margin-top:10pt;display:flex;justify-content:space-between;font-size:9pt}
+</style>
+<section class="tt hide" id="tt">
+  <h2>Testtag</h2>
+  <div class="panel">
+    <div class="row" style="margin:0;align-items:end">
+      <div style="flex:1;min-width:200px"><label for="tdSel">Testtag</label><select id="tdSel"></select></div>
+      <button type="button" class="pri" id="tdNew">Neuer Testtag</button>
+      <button type="button" id="tdDel">Testtag löschen</button>
+    </div>
+    <div id="tdForm"></div>
+  </div>
+  <div id="tdPeople"></div>
+</section>
+
 <section class="hist hide" id="hist">
   <div class="head">
     <h2 id="hTitle">Dein Fortschritt</h2>
@@ -893,7 +950,7 @@ async function wav(){const t=S.tab,n=curNorm(t),p=build(t,n,S.opts);const sr=110
 
 /* ---------- Oberfläche ---------- */
 if(S.tab==='hist'||S.tab==='regel'){S.sec=S.tab;S.tab='interval'}S.sec=S.sec||'lauf';
-const SUB={lauf:'Lauftests mit Signaltönen und Normen',regel:'Regelfragen üben und Prüfung simulieren',hist:'Deine Ergebnisse im Überblick'};
+const SUB={tt:'Leistungsprüfung erfassen und auswerten',lauf:'Lauftests mit Signaltönen und Normen',regel:'Regelfragen üben und Prüfung simulieren',hist:'Deine Ergebnisse im Überblick'};
 function tabs(){$('tabs').innerHTML=Object.entries(TESTS).map(([k,v])=>`<button role="tab" data-t="${k}" aria-selected="${S.tab===k}">${v.tab}</button>`).join('');
  $('mnav').querySelectorAll('button').forEach(b=>b.dataset.s===S.sec?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('secSub').textContent=SUB[S.sec]}
 $('mnav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||R)return;S.sec=b.dataset.s;save();render();scrollTo(0,0)});
@@ -993,7 +1050,94 @@ function pruef(){const B=$('rBody');
  B.querySelectorAll('.pts').forEach(d=>d.onclick=e=>{const b=e.target.closest('button');if(!b)return;X.pts[+d.dataset.i]=+b.dataset.p;const y=scrollY;pruef();scrollTo(0,y)});
  $('exR').onclick=()=>{RT.ex=null;pruef()};
  $('exS').onclick=()=>{S.results.push({id:Date.now().toString(36),date:today(),test:'regel',norm:'Regeltest FV MLL · 15 Fragen',note:'',value:sum,unit:'Punkte',target:25,txt:`${sum} von 30 Punkten`,pass:sum>=25});save();RT.ex=null;S.sec='hist';render();$('hTest').value='regel';hist()}}
-function render(){tabs();const h=S.sec==='hist',rg=S.sec==='regel';$('tabs').classList.toggle('hide',h||rg);$('stage').classList.toggle('hide',h||rg);$('hist').classList.toggle('hide',!h);$('regel').classList.toggle('hide',!rg);if(rg){rtRender();return}
+
+/* ---------- Testtag ---------- */
+S.days=S.days||[];
+const uid2=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const num=v=>{if(v==null||v==='')return null;const x=parseFloat(String(v).replace(',','.'));return isNaN(x)?null:x};
+const nBy=(t,id)=>norms(t).find(n=>n.id===id)||norms(t)[0];
+const curDay=()=>S.days.find(d=>d.id===S.curDay)||S.days[S.days.length-1]||null;
+let ttT=null;const ttSave=()=>{clearTimeout(ttT);ttT=setTimeout(save,400)};
+function newDay(){const sp=norms('sprint').find(n=>n.id==='mll-m')||norms('sprint')[0],iv=norms('interval').find(n=>n.id==='mll-kol')||norms('interval')[0];
+ const d={id:uid2(),title:'Leistungsprüfung',date:today(),place:'',lead:'',sN:sp.id,iN:iv.id,people:[]};S.days.push(d);S.curDay=d.id;save();ttRender()}
+function evalP(d,p){const sn=nBy('sprint',p.sN||d.sN),iv=nBy('interval',p.iN||d.iN),R=sn.reps;const ts=(p.t||[]).map(num),main=ts.slice(0,R);
+ let sP=null,miss=main.filter(x=>x!=null&&x>sn.norm).length;
+ if(main.filter(x=>x!=null).length===R){const ex=ts[R];sP=miss===0||(miss===1&&ex!=null&&ex<=sn.norm)}else if(miss>=2)sP=false;
+ let iP=null;if(p.iv==='all')iP=(+p.w||0)<=1;else if(p.iv)iP=false;
+ const all=(sP==null||iP==null)?null:(sP&&iP);return{sn,iv,R,ts,sP,iP,all,miss}}
+const GRP={mll:{s:{u35:'mll-m',ue35:'mll-m35',w:'mll-m35'},i:{u35:'mll-kol',ue35:'mll-kol',w:'mll-kol'}},
+ sfv:{s:{u35:'sfv-m',ue35:'sfv-m35',w:'sfv-w'},i:{u35:'sfv-m',ue35:'sfv-m35',w:'sfv-w'}}};
+const GLAB={u35:'U35',ue35:'Ü35',w:'Frau'};
+const fam=d=>String(d.sN).startsWith('mll')?'mll':String(d.sN).startsWith('sfv')?'sfv':null;
+function setGrp(d,p,g){const f=fam(d);p.grp=g;if(!f){return}const sN=GRP[f].s[g],iN=GRP[f].i[g];p.sN=sN===d.sN?'':sN;p.iN=iN===d.iN?'':iN}
+function grpOf(t){t=(t||'').toLowerCase().replace(/\s/g,'');if(/^(ü|ue|ueber|über|>|ab)35/.test(t)||t==='ü35')return'ue35';if(/^(u|unter|<)35/.test(t))return'u35';if(/^(w|frau|srin|sr-in|weiblich|f)$/.test(t))return'w';return null}
+const pName=p=>(p.nn||'')+(p.vn?', '+p.vn:'');
+const lab=v=>v==null?'offen':v?'bestanden':'nicht bestanden';
+function badge(p,d){const e=evalP(d,p);return `<span class="badge ${e.all==null?'':e.all?'ok':'no'}">${e.all==null?'offen':lab(e.all)}</span>`}
+function ttRender(){const d=curDay();
+ $('tdSel').innerHTML=S.days.length?S.days.slice().reverse().map(x=>`<option value="${esc(x.id)}"${d&&x.id===d.id?' selected':''}>${esc(x.date.split('-').reverse().join('.'))} · ${esc(x.title)}</option>`).join(''):'<option>Noch kein Testtag angelegt</option>';
+ $('tdDel').disabled=!d;
+ if(!d){$('tdForm').innerHTML='<p class="sum">Leg einen neuen Testtag an, trag die Teilnehmer ein und erfasse Sprints und Intervalltest. Am Ende druckst du die Ergebnistabelle oder speicherst sie als PDF.</p>';$('tdPeople').innerHTML='';return}
+ const so=(t,sel,def)=>(def?`<option value="">${def}</option>`:'')+norms(t).map(n=>`<option value="${esc(n.id)}"${n.id===sel?' selected':''}>${esc(n.label)}</option>`).join('');
+ $('tdForm').innerHTML=`<div class="tgrid"><div><label for="td_title">Bezeichnung</label><input id="td_title" data-d="title" value="${esc(d.title)}"></div>
+  <div><label for="td_date">Datum</label><input id="td_date" type="date" data-d="date" value="${esc(d.date)}"></div>
+  <div><label for="td_place">Ort</label><input id="td_place" data-d="place" value="${esc(d.place)}"></div>
+  <div><label for="td_lead">Testleiter</label><input id="td_lead" data-d="lead" value="${esc(d.lead||'')}"></div></div>
+  <div class="tgrid"><div><label for="td_sN">Standard-Norm Sprints</label><select id="td_sN" data-d="sN">${so('sprint',d.sN)}</select></div>
+  <div><label for="td_iN">Standard-Norm Intervall</label><select id="td_iN" data-d="iN">${so('interval',d.iN)}</select></div></div>
+  <label for="td_bulk">Teilnehmer hinzufügen: ein Name pro Zeile, Gruppe mit Semikolon dahinter (U35 ist Standard, sonst „; Ü35“ oder „; Frau“)</label>
+  <textarea id="td_bulk" placeholder="Max Mustermann&#10;Peter Beispiel; Ü35&#10;Erika Muster; Frau"></textarea>
+  <div class="row"><button type="button" class="pri" id="tdAdd">Hinzufügen</button><button type="button" id="tdPrint">Ergebnisliste drucken / PDF</button><button type="button" id="tdCsv">Als CSV kopieren</button></div>
+  <p class="note" id="tdNote">${d.people.length} Teilnehmer · ${d.people.filter(p=>evalP(d,p).all===true).length} bestanden · ${d.people.filter(p=>evalP(d,p).all===false).length} nicht bestanden</p>`;
+ const ppl=d.people.slice().sort((a,b)=>pName(a).localeCompare(pName(b),'de'));
+ $('tdPeople').innerHTML=ppl.length?`<div class="pcs">${ppl.map(p=>{const e=evalP(d,p);
+  const ins=Array.from({length:e.R+1},(_,i)=>{const v=(p.t||[])[i]??'';const x=num(v);const c=x==null?'':x<=e.sn.norm?'ok':'no';
+   return `<input class="${c}${i===e.R?' ex':''}" data-p="${esc(p.id)}" data-k="t${i}" inputmode="decimal" value="${esc(v)}" aria-label="${i===e.R?'Zusatzlauf':'Sprint '+(i+1)}" placeholder="${i===e.R?'(7.)':i+1}">`}).join('');
+  const ivo=`<option value="">– noch offen –</option><option value="all"${p.iv==='all'?' selected':''}>alle ${e.iv.reps} Läufe geschafft</option>`+Array.from({length:e.iv.reps},(_,i)=>`<option value="${i+1}"${String(p.iv)===String(i+1)?' selected':''}>ausgestiegen bei Lauf ${i+1}</option>`).join('');
+  return `<div class="pc" id="pc_${esc(p.id)}"><div class="pch"><b>${esc(pName(p))}</b><span id="bd_${esc(p.id)}">${badge(p,d)}</span><button type="button" data-rm="${esc(p.id)}" aria-label="Teilnehmer entfernen">Entfernen</button></div>
+   ${fam(d)?`<div class="grp" role="group" aria-label="Gruppe">${Object.entries(GLAB).map(([g,l])=>`<button type="button" data-g="${g}" data-gp="${esc(p.id)}" aria-pressed="${(p.grp||'u35')===g&&!p.man}">${l}</button>`).join('')}<span class="gh">oder Norm frei wählen:</span></div>`:''}
+   <div class="pcn"><select data-p="${esc(p.id)}" data-k="sN" aria-label="Norm Sprints">${so('sprint',p.sN||'','Sprints: Standard-Norm')}</select><select data-p="${esc(p.id)}" data-k="iN" aria-label="Norm Intervall">${so('interval',p.iN||'','Intervall: Standard-Norm')}</select></div>
+   <label>Sprints 40 m (Norm ${e.sn.norm.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:2})} s, letztes Feld nur bei Fehlversuch)</label><div class="sg">${ins}</div>
+   <div class="ivr"><div><label>Intervall (${e.iv.reps} × 75 m in ${de(e.iv.run)} s)</label><select data-p="${esc(p.id)}" data-k="iv">${ivo}</select></div>
+   <div><label>Verwarnungen</label><select data-p="${esc(p.id)}" data-k="w">${[0,1,2].map(w=>`<option${(+p.w||0)===w?' selected':''}>${w}</option>`).join('')}</select></div></div></div>`}).join('')}</div>`:'<p class="sum" style="margin-top:14px">Noch keine Teilnehmer eingetragen.</p>';
+ $('tdAdd').onclick=()=>{const lines=$('td_bulk').value.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  for(let l of lines){let g=null;const m=l.match(/[;(]\s*([^;()]+)\)?\s*$/);if(m){g=grpOf(m[1]);l=l.slice(0,m.index).trim()}
+  let vn,nn;if(l.includes(',')){[nn,vn]=l.split(',').map(x=>x.trim())}else{const w=l.split(/\s+/);nn=w.pop();vn=w.join(' ')}
+  const p={id:uid2(),vn:(vn||'').slice(0,40),nn:(nn||'').slice(0,40),t:[],iv:'',w:0};setGrp(d,p,g||'u35');d.people.push(p)}
+  save();ttRender()};
+ $('tdPrint').onclick=ttPrint;$('tdCsv').onclick=ttCsv}
+function updCard(d,p){const e=evalP(d,p);$('bd_'+p.id).innerHTML=badge(p,d);
+ $('pc_'+p.id).querySelectorAll('.sg input').forEach((inp,i)=>{const x=num(inp.value);inp.classList.remove('ok','no');if(x!=null)inp.classList.add(x<=e.sn.norm?'ok':'no')});
+ $('tdNote').textContent=`${d.people.length} Teilnehmer · ${d.people.filter(q=>evalP(d,q).all===true).length} bestanden · ${d.people.filter(q=>evalP(d,q).all===false).length} nicht bestanden`}
+$('tt').addEventListener('input',e=>{const d=curDay();if(!d)return;const t=e.target;
+ if(t.dataset.d){d[t.dataset.d]=t.value.slice(0,80);if(t.dataset.d==='sN'||t.dataset.d==='iN')d.people.forEach(p=>{if(!p.man)setGrp(d,p,p.grp||'u35')});ttSave();if(t.tagName==='SELECT')ttRender();return}
+ const p=d.people.find(x=>x.id===t.dataset.p);if(!p)return;const k=t.dataset.k;
+ if(k&&k[0]==='t'&&k.length<=3){(p.t=p.t||[])[+k.slice(1)]=t.value.replace(/[^\d.,]/g,'').slice(0,6);updCard(d,p)}
+ else if(k==='sN'||k==='iN'){p[k]=t.value;p.man=1;ttSave();ttRender();return}
+ else if(k){p[k]=t.value;updCard(d,p)}
+ ttSave()});
+$('tt').addEventListener('click',e=>{const gb=e.target.closest('[data-g]');if(gb){const d=curDay();const p=d.people.find(x=>x.id===gb.dataset.gp);setGrp(d,p,gb.dataset.g);delete p.man;save();ttRender();return}
+ const b=e.target.closest('[data-rm]');if(!b)return;const d=curDay();const p=d.people.find(x=>x.id===b.dataset.rm);
+ if(b.dataset.sure){d.people=d.people.filter(x=>x!==p);save();ttRender()}else{b.dataset.sure=1;b.textContent='Wirklich entfernen?'}});
+$('tdSel').onchange=e=>{S.curDay=e.target.value;save();ttRender()};
+$('tdNew').onclick=newDay;
+$('tdDel').onclick=()=>{const b=$('tdDel'),d=curDay();if(!d)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wirklich löschen?';return}delete b.dataset.sure;b.textContent='Testtag löschen';S.days=S.days.filter(x=>x!==d);S.curDay=null;save();ttRender()};
+function ttTable(d){const ppl=d.people.slice().sort((a,b)=>pName(a).localeCompare(pName(b),'de'));const R=Math.max(...ppl.map(p=>evalP(d,p).R),nBy('sprint',d.sN).reps);
+ const c=v=>v==null?'':v?'g':'r';
+ return `<table><thead><tr><th>Nr.</th><th>Name</th><th>Norm Sprint</th>${Array.from({length:R},(_,i)=>`<th>S${i+1}</th>`).join('')}<th>Zusatz</th><th>Sprints</th><th>Norm Intervall</th><th>Intervall</th><th>Verw.</th><th>Intervall</th><th>Gesamt</th></tr></thead><tbody>`+
+ ppl.map((p,n)=>{const e=evalP(d,p);const cells=Array.from({length:R+1},(_,i)=>{const x=e.ts[i];return `<td class="${x==null?'':x<=e.sn.norm?'g':'r'}">${x==null?'':x.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:2})}</td>`}).join('');
+  const ivt=p.iv==='all'?`${e.iv.reps}/${e.iv.reps}`:p.iv?`Ausstieg Lauf ${p.iv}`:'';
+  return `<tr><td>${n+1}</td><td class="l">${esc(pName(p))}</td><td>${e.sn.norm.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:2})} s</td>${cells}<td class="${c(e.sP)}">${e.sP==null?'':lab(e.sP)}</td><td>${de(e.iv.run)}/${de(e.iv.walk)} s</td><td>${esc(ivt)}</td><td>${+p.w||0}</td><td class="${c(e.iP)}">${e.iP==null?'':lab(e.iP)}</td><td class="${c(e.all)}"><b>${e.all==null?'offen':lab(e.all)}</b></td></tr>`}).join('')+'</tbody></table>'}
+function ttPrint(){const d=curDay();if(!d)return;const ok=d.people.filter(p=>evalP(d,p).all===true).length;
+ $('ttPrint').innerHTML=`<h1>${esc(d.title)}</h1><div class="meta">${esc(new Date(d.date+'T12:00').toLocaleDateString('de-DE'))}${d.place?' · '+esc(d.place):''} · ${d.people.length} Teilnehmer · ${ok} bestanden · Sprints: 40 m, bei einem Fehlversuch ist ein Zusatzlauf möglich · Intervall: höchstens eine Verwarnung</div>${ttTable(d)}
+  <div class="foot"><span>Testleiter: ${esc(d.lead||'________________________')}</span><span>Unterschrift: ________________________</span><span>Erstellt mit dem Lauftest-Trainer</span></div>`;
+ if(AND&&AND.print){try{AND.print(d.title);return}catch(e){}}
+ if(window.claude){$('tdNote').textContent='Drucken ist in dieser Vorschau nicht möglich. Öffne die App über deinen Homepage- oder GitHub-Link oder in der Android-App, oder kopiere die Tabelle als CSV.';return}
+ window.print()}
+async function ttCsv(){const d=curDay();if(!d)return;const rows=[['Nachname','Vorname','Norm Sprint','Sprintzeiten','Sprints','Norm Intervall','Intervall','Verwarnungen','Intervall','Gesamt']].concat(
+ d.people.map(p=>{const e=evalP(d,p);return[p.nn,p.vn,e.sn.label,(p.t||[]).filter(Boolean).join(' / '),lab(e.sP),e.iv.label,p.iv==='all'?'alle':p.iv?'Ausstieg Lauf '+p.iv:'',+p.w||0,lab(e.iP),lab(e.all)]}));
+ const csv=rows.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(';')).join('\n');try{await navigator.clipboard.writeText(csv);$('tdNote').textContent='Tabelle kopiert, z. B. in Excel einfügen.'}catch(e){$('tdNote').textContent='Kopieren nicht möglich.'}}
+function render(){tabs();const h=S.sec==='hist',rg=S.sec==='regel',td=S.sec==='tt';$('tabs').classList.toggle('hide',h||rg||td);$('stage').classList.toggle('hide',h||rg||td);$('tt').classList.toggle('hide',!td);if(td){$('hist').classList.add('hide');$('regel').classList.add('hide');ttRender();return}$('hist').classList.toggle('hide',!h);$('regel').classList.toggle('hide',!rg);if(rg){rtRender();return}
  if(h){$('hTest').innerHTML=Object.entries(TESTS).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('')+'<option value="regel">Regeltest</option>';const last=S.results[S.results.length-1];if(last)$('hTest').value=last.test;hist()}
  else{side();idle()}}
 render();
@@ -1006,6 +1150,7 @@ render();
  $('sync').textContent='Ergebnisse sind in deinem Konto gespeichert und auf allen Geräten verfügbar.'}catch(e){}})();
 }
 </script>
+<div id="ttPrint"></div>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>
