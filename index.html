@@ -32,18 +32,34 @@ input,select{background:var(--card);border:1px solid var(--line);border-radius:8
 </head>
 <body>
 <style>
-.top{padding:22px max(5vw,16px) 0;max-width:1240px;margin:auto}
-.top h1{font-size:clamp(32px,5vw,46px)}
-.top p{margin:4px 0 0;color:var(--mute)}
+.top{padding:18px max(5vw,16px) 0;max-width:1240px;margin:auto;display:flex;align-items:center;gap:14px}
+.top img{width:52px;height:52px;border-radius:14px;flex:none;box-shadow:0 6px 16px -8px #000a}
+.top h1{font-size:clamp(28px,4.4vw,40px)}
+.top p{margin:2px 0 0;color:var(--mute);font-size:15px}
+.mnav{display:flex;gap:8px;max-width:1240px;margin:16px auto 0;padding:0 max(5vw,16px)}
+.mnav button{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;background:var(--card);border:1px solid var(--line);font-family:"Barlow Condensed";font-size:21px}
+.mnav button svg{width:24px;height:24px;flex:none}
+.mnav button[aria-current=page]{background:var(--board);color:var(--y);border-color:var(--board)}
+@media(max-width:760px){
+ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+ .mnav{position:fixed;left:0;right:0;bottom:0;margin:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));gap:4px;background:var(--board);z-index:20;box-shadow:0 -6px 20px -10px #000a}
+ .mnav button{flex-direction:column;gap:2px;min-height:58px;font-size:15px;background:transparent;border:0;color:#b9b8ad}
+ .mnav button[aria-current=page]{background:#ffffff12;color:var(--y)}
+}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding:16px max(5vw,16px) 4px;max-width:1240px;margin:auto;scrollbar-width:thin}
 .tabs button{flex:none;background:var(--card);border:1px solid var(--line);font-family:"Barlow Condensed";font-size:19px;letter-spacing:.01em}
 .tabs button[aria-selected=true]{background:var(--board);color:var(--y);border-color:var(--board)}
 </style>
 <header class="top">
-  <h1>Lauftest-Trainer für Schiedsrichter</h1>
-  <p>Cooper, FIFA-Intervall und Sprints, Single-Double-Single, Futsal-ARIET und Regeltest, mit Signaltönen, Normen und Verlauf.</p>
+  <img src="data:image/png;base64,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" alt="">
+  <div><h1>Lauftest-Trainer</h1><p id="secSub">Lauftests mit Signaltönen und Normen</p></div>
 </header>
-<nav class="tabs" id="tabs" role="tablist"></nav>
+<nav class="mnav" id="mnav" aria-label="Bereiche">
+  <button type="button" data-s="lauf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 13V9M10 2h4M12 2v3"/></svg>Lauftests</button>
+  <button type="button" data-s="regel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="5" width="9" height="14" rx="1.5" transform="rotate(-8 8.5 12)"/><rect x="11" y="4" width="9" height="14" rx="1.5" transform="rotate(8 15.5 11)"/></svg>Regeltest</button>
+  <button type="button" data-s="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></svg>Verlauf</button>
+</nav>
+<nav class="tabs" id="tabs" role="tablist" aria-label="Lauftest wählen"></nav>
 
 <style>
 .stage{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;padding:12px max(5vw,16px) 40px;max-width:1240px;margin:auto;align-items:start}
@@ -174,6 +190,13 @@ td button{min-height:36px;padding:0 10px;background:transparent;border:1px solid
 .pts{display:flex;gap:6px;margin-top:8px}.pts button{min-width:52px;background:var(--bg);border:1px solid var(--line)}.pts button[aria-pressed=true]{background:var(--board);color:var(--y)}
 .total{position:sticky;bottom:0;background:var(--bg);padding:12px 0;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:12px}
 .total .cond{font-size:28px}
+.melde{margin-top:14px;border-top:1px solid #ffffff22;padding-top:8px}.rv .melde{border-color:var(--line)}
+.melde summary{font-size:15px;color:inherit;opacity:.85}
+.melde label{display:block;font-size:14px;margin-top:8px;opacity:.8}
+.rv .melde textarea{background:var(--bg);color:var(--ink);border:1px solid var(--line);width:100%;min-height:70px;border-radius:8px;padding:8px;font:15px/1.4 Barlow,sans-serif}
+.mtext{white-space:pre-wrap;font:14px/1.45 Barlow,sans-serif;background:#ffffff10;border-radius:8px;padding:10px;margin:10px 0}
+.rv .mtext{background:var(--bg)}
+a.mail{color:var(--y);font-weight:600}.rv a.mail{color:var(--g)}
 </style>
 <section class="rt hide" id="regel">
   <div class="head">
@@ -745,7 +768,7 @@ const SH=[];{let cum=0,k=0;for(const[l,n]of ALV)for(let i=1;i<=n;i++){k++;const 
 const shByTag=t=>SH.find(s=>s.tag===String(t).trim().replace('.',','))||SH.find(s=>(s.l+'-'+s.i)===String(t).trim());
 
 /* ---------- Zustand ---------- */
-let S={ov:{},custom:{},results:[],sel:{},opts:{voice:true,split:true,track:400},tab:'interval',upd:0};
+let S={ov:{},custom:{},results:[],sel:{},opts:{voice:true,split:true,track:400},tab:'interval',sec:'lauf',upd:0};
 try{const j=JSON.parse(localStorage.getItem('lauftest')||'null');if(j)S={...S,...j}}catch(e){}
 let db=null,uid=null,writing=false,pending=false;
 function save(){S.upd=Date.now();try{localStorage.setItem('lauftest',JSON.stringify(S))}catch(e){}pushDb()}
@@ -823,7 +846,7 @@ function stopRun(){if(!R)return null;clearInterval(R.timer);try{R.ctx.close()}ca
  const r=R;R=null;uiRun(false);return r}
 function finish(full){const el=R?elapsed():0;const r=stopRun();if(!r)return;showResult(r,el,full)}
 function uiRun(on){$('bStart').classList.toggle('hide',on);$('bPause').classList.toggle('hide',!on);$('bStop').classList.toggle('hide',!on);
- $('bLap').classList.toggle('hide',!(on&&S.tab==='cooper'));$('bPause').textContent='Pause';$('tabs').querySelectorAll('button').forEach(b=>b.disabled=on);$('norm').disabled=on}
+ $('bLap').classList.toggle('hide',!(on&&S.tab==='cooper'));$('bPause').textContent='Pause';$('tabs').querySelectorAll('button').forEach(b=>b.disabled=on);$('mnav').querySelectorAll('button').forEach(b=>b.disabled=on);$('norm').disabled=on}
 
 /* ---------- Ergebnis ---------- */
 function showResult(r,el,full){const{t,n,plan}=r;const done=plan.seg.filter(g=>g.kind==='run'&&g.t0+g.dur<=el+.05);
@@ -869,7 +892,11 @@ async function wav(){const t=S.tab,n=curNorm(t),p=build(t,n,S.opts);const sr=110
  catch(e){note.textContent='Der Download wurde nicht gestartet. Öffne die App direkt auf claude.ai, um die Datei zu speichern.'}}
 
 /* ---------- Oberfläche ---------- */
-function tabs(){$('tabs').innerHTML=Object.entries(TESTS).map(([k,v])=>`<button role="tab" data-t="${k}" aria-selected="${S.tab===k}">${v.tab}</button>`).join('')+`<button role="tab" data-t="regel" aria-selected="${S.tab==='regel'}">Regeltest</button>`+`<button role="tab" data-t="hist" aria-selected="${S.tab==='hist'}">Verlauf</button>`}
+if(S.tab==='hist'||S.tab==='regel'){S.sec=S.tab;S.tab='interval'}S.sec=S.sec||'lauf';
+const SUB={lauf:'Lauftests mit Signaltönen und Normen',regel:'Regelfragen üben und Prüfung simulieren',hist:'Deine Ergebnisse im Überblick'};
+function tabs(){$('tabs').innerHTML=Object.entries(TESTS).map(([k,v])=>`<button role="tab" data-t="${k}" aria-selected="${S.tab===k}">${v.tab}</button>`).join('');
+ $('mnav').querySelectorAll('button').forEach(b=>b.dataset.s===S.sec?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('secSub').textContent=SUB[S.sec]}
+$('mnav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||R)return;S.sec=b.dataset.s;save();render();scrollTo(0,0)});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||R)return;S.tab=b.dataset.t;save();render()});
 function summary(t,n){if(t==='interval')return`${n.reps} × 75 m in ${de(n.run)} s · 25 m gehen in ${de(n.walk)} s · ${de(n.reps*100,0)} m`;
  if(t==='sprint')return`${n.reps} × 40 m in max. ${de(n.norm,2)} s · Start alle ${n.pause} s`;
@@ -932,11 +959,19 @@ function rtRender(){$('rMode').querySelectorAll('button').forEach(b=>b.setAttrib
  RT.mode==='ueben'?uben():pruef()}
 $('rMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;RT.mode=b.dataset.m;RT.ex=null;RT.deck=[];rtRender()});
 function ansHtml(f){return `<div class="qans"><b>${esc(f.a)}</b><p>${esc(f.e||'')}</p>${f.p?'<span class="flag">Lösung noch prüfen (Entwurf)</span>':''}</div>`}
+/* Adresse für Fehlermeldungen zu Regelfragen. Leer lassen = Meldung wird nur zum Kopieren angezeigt. */
+const MELDE_MAIL='';
+function meldeHtml(f){return `<details class="melde"><summary>Frage Nr. ${FR.indexOf(f)+1} melden</summary><label for="mt_${f.id}">Was stimmt nicht?</label><textarea id="mt_${f.id}" maxlength="600" placeholder="z. B. Lösung ist indirekter Freistoß, weil …"></textarea><div class="ctl"><button type="button" class="ps" data-melde="${f.id}">Meldung erstellen</button></div><div class="mout"></div></details>`}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-melde]');if(!b)return;const f=FR.find(x=>x.id===b.dataset.melde);const box=b.closest('.melde');const txt=box.querySelector('textarea').value.trim();
+ const body=`Regelfrage Nr. ${FR.indexOf(f)+1}\n\n${f.q}\n\nLösung in der App: ${f.a}\n\nMeine Anmerkung: ${txt||'–'}`;const out=box.querySelector('.mout');
+ let h='';if(MELDE_MAIL){const href='mailto:'+MELDE_MAIL+'?subject='+encodeURIComponent('Regelfrage Nr. '+(FR.indexOf(f)+1)+' melden')+'&body='+encodeURIComponent(body);h=`<p><a class="mail" href="${esc(href)}">Per E-Mail senden</a> an ${esc(MELDE_MAIL)}</p>`}
+ out.innerHTML=h+`<pre class="mtext"></pre><button type="button" class="ps" data-copy>Text kopieren</button>`;out.querySelector('.mtext').textContent=body;
+ out.querySelector('[data-copy]').onclick=async ev=>{try{await navigator.clipboard.writeText(body);ev.target.textContent='Kopiert'}catch(_){ev.target.textContent='Bitte Text markieren und kopieren'}}});
 function uben(){const rs=[...new Set(FR.map(f=>f.r))].sort((a,b)=>a-b);
  if(!RT.deck.length){const pool=FR.filter(f=>RT.filt==='all'||String(f.r)===RT.filt);RT.deck=shuffle(pool).sort((a,b)=>(S.known[a.id]===1)-(S.known[b.id]===1));RT.i=0;RT.show=false}
  const f=RT.deck[RT.i];
  $('rBody').innerHTML=`<div class="row" style="margin:0 0 12px"><select id="rFilt" aria-label="Regel filtern" style="width:auto"><option value="all">Alle Regeln</option>${rs.map(r=>`<option value="${r}"${String(r)===RT.filt?' selected':''}>${esc(RN[r]||'Regel '+r)}</option>`).join('')}</select></div>`+
- (f?`<div class="qcard"><div class="qmeta"><span>Nr. ${FR.indexOf(f)+1} · ${esc(RN[f.r]||'Regel '+f.r)}</span><span>Frage ${RT.i+1} von ${RT.deck.length}</span></div><p class="qtext">${esc(f.q)}</p>${RT.show?ansHtml(f):''}
+ (f?`<div class="qcard"><div class="qmeta"><span>Nr. ${FR.indexOf(f)+1} · ${esc(RN[f.r]||'Regel '+f.r)}</span><span>Frage ${RT.i+1} von ${RT.deck.length}</span></div><p class="qtext">${esc(f.q)}</p>${RT.show?ansHtml(f)+meldeHtml(f):''}
   <div class="ctl">${RT.show?`<button class="go" id="qYes">Gewusst</button><button class="st" id="qNo">Nicht gewusst</button>`:`<button class="go" id="qShow">Lösung zeigen</button><button class="ps" id="qSkip">Überspringen</button>`}</div></div>`:'<p>Keine Fragen in dieser Auswahl.</p>');
  $('rFilt').onchange=e=>{RT.filt=e.target.value;RT.deck=[];uben()};
  const next=()=>{RT.i++;RT.show=false;if(RT.i>=RT.deck.length)RT.deck=[];uben()};
@@ -953,12 +988,12 @@ function pruef(){const B=$('rBody');
   if($('exB'))$('exB').onclick=()=>{keep();X.i--;pruef()};$('exN').onclick=()=>{keep();if(X.i<X.qs.length-1)X.i++;else X.done=true;pruef()};$('exA').focus();return}
  const sum=X.pts.reduce((a,b)=>a+(b||0),0),open=X.qs.length-X.pts.filter(v=>v!=null).length;
  B.innerHTML=`<div class="rv">${X.qs.map((f,i)=>`<div class="it"><p><b>${i+1}.</b> <span class="own">(Nr. ${FR.indexOf(f)+1})</span> ${esc(f.q)}</p><p class="own">Deine Antwort: ${esc(X.ans[i]||'–')}</p><p class="sol">Musterlösung: ${esc(f.a)}</p><p class="own">${esc(f.e||'')}${f.p?' (Lösung noch prüfen)':''}</p>
-  <div class="pts" data-i="${i}">${[0,1,2].map(p=>`<button type="button" data-p="${p}" aria-pressed="${X.pts[i]===p}">${p}</button>`).join('')}</div></div>`).join('')}</div>
+  <div class="pts" data-i="${i}">${[0,1,2].map(p=>`<button type="button" data-p="${p}" aria-pressed="${X.pts[i]===p}">${p}</button>`).join('')}</div>${meldeHtml(f)}</div>`).join('')}</div>
   <div class="total"><span class="cond">${sum} / 30 Punkte${open?` · noch ${open} offen`:''}</span><span class="${sum>=25?'ok':'no'}">${sum>=25?'bestanden':'nicht bestanden'}</span><button class="go" id="exS"${open?' disabled':''}>Ergebnis speichern</button><button class="ps" id="exR">Neue Prüfung</button></div>`;
  B.querySelectorAll('.pts').forEach(d=>d.onclick=e=>{const b=e.target.closest('button');if(!b)return;X.pts[+d.dataset.i]=+b.dataset.p;const y=scrollY;pruef();scrollTo(0,y)});
  $('exR').onclick=()=>{RT.ex=null;pruef()};
- $('exS').onclick=()=>{S.results.push({id:Date.now().toString(36),date:today(),test:'regel',norm:'Regeltest FV MLL · 15 Fragen',note:'',value:sum,unit:'Punkte',target:25,txt:`${sum} von 30 Punkten`,pass:sum>=25});save();RT.ex=null;S.tab='hist';render();$('hTest').value='regel';hist()}}
-function render(){tabs();const h=S.tab==='hist',rg=S.tab==='regel';$('stage').classList.toggle('hide',h||rg);$('hist').classList.toggle('hide',!h);$('regel').classList.toggle('hide',!rg);if(rg){rtRender();return}
+ $('exS').onclick=()=>{S.results.push({id:Date.now().toString(36),date:today(),test:'regel',norm:'Regeltest FV MLL · 15 Fragen',note:'',value:sum,unit:'Punkte',target:25,txt:`${sum} von 30 Punkten`,pass:sum>=25});save();RT.ex=null;S.sec='hist';render();$('hTest').value='regel';hist()}}
+function render(){tabs();const h=S.sec==='hist',rg=S.sec==='regel';$('tabs').classList.toggle('hide',h||rg);$('stage').classList.toggle('hide',h||rg);$('hist').classList.toggle('hide',!h);$('regel').classList.toggle('hide',!rg);if(rg){rtRender();return}
  if(h){$('hTest').innerHTML=Object.entries(TESTS).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('')+'<option value="regel">Regeltest</option>';const last=S.results[S.results.length-1];if(last)$('hTest').value=last.test;hist()}
  else{side();idle()}}
 render();
