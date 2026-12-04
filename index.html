@@ -656,6 +656,17 @@ a.mail{color:var(--y);font-weight:600}.rv a.mail{color:var(--g)}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:4px 14px}
 .tt .panel label{margin-top:8px}
 .tt textarea{width:100%;min-height:80px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;font:16px/1.4 Barlow,sans-serif;color:var(--ink)}
+.tbar{position:sticky;top:0;z-index:15;background:var(--board);color:#f4f2e8;border-radius:16px;padding:14px 18px;margin-bottom:14px;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,280px);gap:6px 20px;align-items:center;box-shadow:0 12px 28px -16px #000c}
+.tbar .ph{font-size:24px;min-height:0}
+.tbig{font-family:"Barlow Condensed";font-weight:700;font-size:clamp(44px,7vw,64px);line-height:1;font-variant-numeric:tabular-nums}
+.tsub{font-size:16px;color:#e6e4d8}.tbar .bar{margin:8px 0 6px}
+.tc{display:grid;gap:8px}.tc select{background:#1b1c19;border-color:#3a3b35;color:#f4f2e8;font-size:15px;min-height:40px}
+.tc button{min-height:44px;font-size:17px;flex:1}
+.tdone{grid-column:1/-1}.tdone:empty{display:none}.tdone button{margin-top:6px}
+@media(max-width:760px){.tbar{grid-template-columns:auto minmax(0,1fr);padding:10px 14px;border-radius:0 0 14px 14px;margin-inline:calc(-1*max(5vw,16px))}.tc{grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto}.tc .ctl{flex-wrap:nowrap}.tm .meta{display:none}.tsub{font-size:14px}}
+.quick{display:flex;gap:8px;margin-top:12px}
+.quick button{flex:1;min-height:48px;font-size:16px}
+.quick .qo{background:#e0262b;color:#fff}.quick .qw{background:#ffd21f;color:#111}
 .pcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:14px;margin-top:16px}
 .pc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 .pch{display:flex;align-items:center;gap:10px;justify-content:space-between}
@@ -695,6 +706,13 @@ a.mail{color:var(--y);font-weight:600}.rv a.mail{color:var(--g)}
 </style>
 <section class="tt hide" id="tt">
   <h2>Testtag</h2>
+  <div class="tbar" id="tbar">
+    <div class="tl"><div class="ph" id="m_ph">Intervall-Timer</div><div class="tbig" id="m_big">--:--</div></div>
+    <div class="tm"><div class="tsub" id="m_sub">Läuft hier mit, während du unten einträgst.</div><div class="bar"><i id="m_prog"></i></div><div class="meta"><span>Zeit <b id="m_el">00:00</b></span><span id="m_nx"></span></div></div>
+    <div class="tc"><select id="ttN" aria-label="Norm für den Timer"></select>
+      <div class="ctl" style="margin:0"><button type="button" class="go" id="m_bStart">Timer starten</button><button type="button" class="ps hide" id="m_bPause">Pause</button><button type="button" class="st hide" id="m_bStop">Stopp</button></div></div>
+    <div id="m_done" class="tdone"></div>
+  </div>
   <div class="panel">
     <div class="row" style="margin:0;align-items:end">
       <div style="flex:1;min-width:200px"><label for="tdSel">Testtag</label><select id="tdSel"></select></div>
@@ -878,30 +896,31 @@ let voice=null;function speak(txt){if(!S.opts.voice||!txt)return;if(AND){try{AND
 
 /* ---------- Laufzeit ---------- */
 let R=null;
-async function start(){const t=S.tab,n=curNorm(t);const plan=build(t,n,S.opts);let ctx;
+async function start(mode){const tt=mode==='tt';const t=tt?'interval':S.tab,n=tt?nBy('interval',$('ttN').value):curNorm(t);const plan=build(t,n,S.opts);let ctx;
  try{ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume()}catch(e){$('sub').textContent='Audio konnte nicht gestartet werden.';return}
- R={t,n,plan,ctx,t0:ctx.currentTime+.15,ei:0,si:0,si2:0,paused:false,laps:0,lock:null};
+ R={t,n,plan,ctx,t0:ctx.currentTime+.15,ei:0,si:0,si2:0,paused:false,laps:0,lock:null,mode:tt?'tt':'lauf'};
  try{R.lock=await navigator.wakeLock?.request('screen')}catch(e){}
- R.timer=setInterval(tick,40);requestAnimationFrame(frame);uiRun(true)}
+ R.timer=setInterval(tick,40);requestAnimationFrame(frame);tt?ttUi(true):uiRun(true)}
 function tick(){if(!R||R.paused)return;const now=R.ctx.currentTime,ev=R.plan.ev;
  while(R.ei<ev.length&&R.t0+ev[R.ei].t<now+.4){const x=ev[R.ei++];for(const[o,f,d]of PAT[x.type])tone(R.ctx,Math.max(now,R.t0+x.t+o),f,d)}
  while(R.si<ev.length&&R.t0+ev[R.si].t<=now+.02){const x=ev[R.si++];if(x.say&&now-(R.t0+x.t)<1.5)speak(x.say)}}
 function elapsed(){return R?R.ctx.currentTime-R.t0:0}
+const E=id=>$(R&&R.mode==='tt'?'m_'+id:id);
 function frame(){if(!R)return;const el=elapsed(),p=R.plan;
  if(el>=p.end+.4){finish(true);return}
  let s=p.seg[0];for(const g of p.seg){if(el>=g.t0)s=g;else break}
- const rem=s.t0+s.dur-Math.max(el,0);const ph=$('ph');ph.textContent=s.title;ph.className='ph '+s.kind;
- $('big').textContent=rem<10?de(Math.max(rem,0).toFixed(1),1).replace(/^(\d+)$/,'$1,0'):fmt(rem);
- let sub=s.sub;if(R.t==='cooper')sub+=` · ${R.laps} Runden = ${de(R.laps*S.opts.track,0)} m`;$('sub').textContent=sub;
- $('prog').style.width=Math.min(100,Math.max(0,el)/p.end*100)+'%';$('el').textContent=fmt(Math.max(el,0))+' / '+fmt(p.end);
- const i=p.seg.indexOf(s),nx=p.seg[i+1];$('nx').textContent=nx?'Als Nächstes: '+nx.title:'Letzte Phase';
+ const rem=s.t0+s.dur-Math.max(el,0);const ph=E('ph');ph.textContent=s.title;ph.className='ph '+s.kind;
+ E('big').textContent=rem<10?de(Math.max(rem,0).toFixed(1),1).replace(/^(\d+)$/,'$1,0'):fmt(rem);
+ let sub=s.sub;if(R.t==='cooper')sub+=` · ${R.laps} Runden = ${de(R.laps*S.opts.track,0)} m`;E('sub').textContent=sub;
+ E('prog').style.width=Math.min(100,Math.max(0,el)/p.end*100)+'%';E('el').textContent=fmt(Math.max(el,0))+' / '+fmt(p.end);
+ const i=p.seg.indexOf(s),nx=p.seg[i+1];E('nx').textContent=nx?'Als Nächstes: '+nx.title:'Letzte Phase';
  requestAnimationFrame(frame)}
 function pause(){if(!R)return;R.paused=!R.paused;
- if(R.paused){R.ctx.suspend();hush();$('bPause').textContent='Weiter'}
- else{R.ctx.resume();$('bPause').textContent='Pause'}}
+ if(R.paused){R.ctx.suspend();hush();E('bPause').textContent='Weiter'}
+ else{R.ctx.resume();E('bPause').textContent='Pause'}}
 function stopRun(){if(!R)return null;clearInterval(R.timer);try{R.ctx.close()}catch(e){}hush();try{R.lock?.release()}catch(e){}
- const r=R;R=null;uiRun(false);return r}
-function finish(full){const el=R?elapsed():0;const r=stopRun();if(!r)return;showResult(r,el,full)}
+ const r=R;R=null;r.mode==='tt'?ttUi(false):uiRun(false);return r}
+function finish(full){const el=R?elapsed():0;const r=stopRun();if(!r)return;if(r.mode==='tt'){ttDone(full,r);return}showResult(r,el,full)}
 function uiRun(on){$('bStart').classList.toggle('hide',on);$('bPause').classList.toggle('hide',!on);$('bStop').classList.toggle('hide',!on);
  $('bLap').classList.toggle('hide',!(on&&S.tab==='cooper'));$('bPause').textContent='Pause';$('tabs').querySelectorAll('button').forEach(b=>b.disabled=on);$('mnav').querySelectorAll('button').forEach(b=>b.disabled=on);$('norm').disabled=on}
 
@@ -1064,7 +1083,7 @@ function evalP(d,p){const sn=nBy('sprint',p.sN||d.sN),iv=nBy('interval',p.iN||d.
  let sP=null,miss=main.filter(x=>x!=null&&x>sn.norm).length;
  if(main.filter(x=>x!=null).length===R){const ex=ts[R];sP=miss===0||(miss===1&&ex!=null&&ex<=sn.norm)}else if(miss>=2)sP=false;
  let iP=null;if(p.iv==='all')iP=(+p.w||0)<=1;else if(p.iv)iP=false;
- const all=(sP==null||iP==null)?null:(sP&&iP);return{sn,iv,R,ts,sP,iP,all,miss}}
+ const all=(sP===false||iP===false)?false:(sP==null||iP==null)?null:true;return{sn,iv,R,ts,sP,iP,all,miss}}
 const GRP={mll:{s:{u35:'mll-m',ue35:'mll-m35',w:'mll-m35'},i:{u35:'mll-kol',ue35:'mll-kol',w:'mll-kol'}},
  sfv:{s:{u35:'sfv-m',ue35:'sfv-m35',w:'sfv-w'},i:{u35:'sfv-m',ue35:'sfv-m35',w:'sfv-w'}}};
 const GLAB={u35:'U35',ue35:'Ü35',w:'Frau'};
@@ -1077,9 +1096,11 @@ function badge(p,d){const e=evalP(d,p);return `<span class="badge ${e.all==null?
 function ttRender(){const d=curDay();
  $('tdSel').innerHTML=S.days.length?S.days.slice().reverse().map(x=>`<option value="${esc(x.id)}"${d&&x.id===d.id?' selected':''}>${esc(x.date.split('-').reverse().join('.'))} · ${esc(x.title)}</option>`).join(''):'<option>Noch kein Testtag angelegt</option>';
  $('tdDel').disabled=!d;
+ if(!R){const cur=d?(d.tN||d.iN):'';$('ttN').innerHTML=norms('interval').map(n=>`<option value="${esc(n.id)}"${n.id===cur?' selected':''}>Timer: ${esc(n.label)}</option>`).join('')}
  if(!d){$('tdForm').innerHTML='<p class="sum">Leg einen neuen Testtag an, trag die Teilnehmer ein und erfasse Sprints und Intervalltest. Am Ende druckst du die Ergebnistabelle oder speicherst sie als PDF.</p>';$('tdPeople').innerHTML='';return}
  const so=(t,sel,def)=>(def?`<option value="">${def}</option>`:'')+norms(t).map(n=>`<option value="${esc(n.id)}"${n.id===sel?' selected':''}>${esc(n.label)}</option>`).join('');
- $('tdForm').innerHTML=`<div class="tgrid"><div><label for="td_title">Bezeichnung</label><input id="td_title" data-d="title" value="${esc(d.title)}"></div>
+ const was=$('tdSet');const op=was?was.open:!d.people.length;
+ $('tdForm').innerHTML=`<details id="tdSet"${op?' open':''}><summary>Einstellungen und Teilnehmer hinzufügen</summary><div class="tgrid"><div><label for="td_title">Bezeichnung</label><input id="td_title" data-d="title" value="${esc(d.title)}"></div>
   <div><label for="td_date">Datum</label><input id="td_date" type="date" data-d="date" value="${esc(d.date)}"></div>
   <div><label for="td_place">Ort</label><input id="td_place" data-d="place" value="${esc(d.place)}"></div>
   <div><label for="td_lead">Testleiter</label><input id="td_lead" data-d="lead" value="${esc(d.lead||'')}"></div></div>
@@ -1087,7 +1108,8 @@ function ttRender(){const d=curDay();
   <div><label for="td_iN">Standard-Norm Intervall</label><select id="td_iN" data-d="iN">${so('interval',d.iN)}</select></div></div>
   <label for="td_bulk">Teilnehmer hinzufügen: ein Name pro Zeile, Gruppe mit Semikolon dahinter (U35 ist Standard, sonst „; Ü35“ oder „; Frau“)</label>
   <textarea id="td_bulk" placeholder="Max Mustermann&#10;Peter Beispiel; Ü35&#10;Erika Muster; Frau"></textarea>
-  <div class="row"><button type="button" class="pri" id="tdAdd">Hinzufügen</button><button type="button" id="tdPrint">Ergebnisliste drucken / PDF</button><button type="button" id="tdCsv">Als CSV kopieren</button></div>
+  <div class="row"><button type="button" class="pri" id="tdAdd">Hinzufügen</button></div></details>
+  <div class="row"><button type="button" id="tdPrint">Ergebnisliste drucken / PDF</button><button type="button" id="tdCsv">Als CSV kopieren</button></div>
   <p class="note" id="tdNote">${d.people.length} Teilnehmer · ${d.people.filter(p=>evalP(d,p).all===true).length} bestanden · ${d.people.filter(p=>evalP(d,p).all===false).length} nicht bestanden</p>`;
  const ppl=d.people.slice().sort((a,b)=>pName(a).localeCompare(pName(b),'de'));
  $('tdPeople').innerHTML=ppl.length?`<div class="pcs">${ppl.map(p=>{const e=evalP(d,p);
@@ -1099,12 +1121,13 @@ function ttRender(){const d=curDay();
    <div class="pcn"><select data-p="${esc(p.id)}" data-k="sN" aria-label="Norm Sprints">${so('sprint',p.sN||'','Sprints: Standard-Norm')}</select><select data-p="${esc(p.id)}" data-k="iN" aria-label="Norm Intervall">${so('interval',p.iN||'','Intervall: Standard-Norm')}</select></div>
    <label>Sprints 40 m (Norm ${e.sn.norm.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:2})} s, letztes Feld nur bei Fehlversuch)</label><div class="sg">${ins}</div>
    <div class="ivr"><div><label>Intervall (${e.iv.reps} × 75 m in ${de(e.iv.run)} s)</label><select data-p="${esc(p.id)}" data-k="iv">${ivo}</select></div>
-   <div><label>Verwarnungen</label><select data-p="${esc(p.id)}" data-k="w">${[0,1,2].map(w=>`<option${(+p.w||0)===w?' selected':''}>${w}</option>`).join('')}</select></div></div></div>`}).join('')}</div>`:'<p class="sum" style="margin-top:14px">Noch keine Teilnehmer eingetragen.</p>';
+   <div><label>Verwarnungen</label><select data-p="${esc(p.id)}" data-k="w">${[0,1,2].map(w=>`<option${(+p.w||0)===w?' selected':''}>${w}</option>`).join('')}</select></div></div>
+   ${R&&R.mode==='tt'&&!p.iv?`<div class="quick"><button type="button" class="qo" data-out="${esc(p.id)}">Steigt jetzt aus</button><button type="button" class="qw" data-warn="${esc(p.id)}">+1 Verwarnung</button></div>`:''}</div>`}).join('')}</div>`:'<p class="sum" style="margin-top:14px">Noch keine Teilnehmer eingetragen.</p>';
  $('tdAdd').onclick=()=>{const lines=$('td_bulk').value.split(/\n+/).map(x=>x.trim()).filter(Boolean);
   for(let l of lines){let g=null;const m=l.match(/[;(]\s*([^;()]+)\)?\s*$/);if(m){g=grpOf(m[1]);l=l.slice(0,m.index).trim()}
   let vn,nn;if(l.includes(',')){[nn,vn]=l.split(',').map(x=>x.trim())}else{const w=l.split(/\s+/);nn=w.pop();vn=w.join(' ')}
   const p={id:uid2(),vn:(vn||'').slice(0,40),nn:(nn||'').slice(0,40),t:[],iv:'',w:0};setGrp(d,p,g||'u35');d.people.push(p)}
-  save();ttRender()};
+  if(lines.length)$('tdSet').open=false;save();ttRender()};
  $('tdPrint').onclick=ttPrint;$('tdCsv').onclick=ttCsv}
 function updCard(d,p){const e=evalP(d,p);$('bd_'+p.id).innerHTML=badge(p,d);
  $('pc_'+p.id).querySelectorAll('.sg input').forEach((inp,i)=>{const x=num(inp.value);inp.classList.remove('ok','no');if(x!=null)inp.classList.add(x<=e.sn.norm?'ok':'no')});
@@ -1116,7 +1139,10 @@ $('tt').addEventListener('input',e=>{const d=curDay();if(!d)return;const t=e.tar
  else if(k==='sN'||k==='iN'){p[k]=t.value;p.man=1;ttSave();ttRender();return}
  else if(k){p[k]=t.value;updCard(d,p)}
  ttSave()});
-$('tt').addEventListener('click',e=>{const gb=e.target.closest('[data-g]');if(gb){const d=curDay();const p=d.people.find(x=>x.id===gb.dataset.gp);setGrp(d,p,gb.dataset.g);delete p.man;save();ttRender();return}
+$('tt').addEventListener('click',e=>{const qo=e.target.closest('[data-out],[data-warn]');
+ if(qo){const d=curDay();const p=d.people.find(x=>x.id===(qo.dataset.out||qo.dataset.warn));const l=curLauf();
+  if(qo.dataset.out)p.iv=String(l);else{p.w=Math.min(2,(+p.w||0)+1);if(p.w>=2)p.iv=String(l)}save();ttRender();return}
+ const gb=e.target.closest('[data-g]');if(gb){const d=curDay();const p=d.people.find(x=>x.id===gb.dataset.gp);setGrp(d,p,gb.dataset.g);delete p.man;save();ttRender();return}
  const b=e.target.closest('[data-rm]');if(!b)return;const d=curDay();const p=d.people.find(x=>x.id===b.dataset.rm);
  if(b.dataset.sure){d.people=d.people.filter(x=>x!==p);save();ttRender()}else{b.dataset.sure=1;b.textContent='Wirklich entfernen?'}});
 $('tdSel').onchange=e=>{S.curDay=e.target.value;save();ttRender()};
@@ -1137,6 +1163,19 @@ function ttPrint(){const d=curDay();if(!d)return;const ok=d.people.filter(p=>eva
 async function ttCsv(){const d=curDay();if(!d)return;const rows=[['Nachname','Vorname','Norm Sprint','Sprintzeiten','Sprints','Norm Intervall','Intervall','Verwarnungen','Intervall','Gesamt']].concat(
  d.people.map(p=>{const e=evalP(d,p);return[p.nn,p.vn,e.sn.label,(p.t||[]).filter(Boolean).join(' / '),lab(e.sP),e.iv.label,p.iv==='all'?'alle':p.iv?'Ausstieg Lauf '+p.iv:'',+p.w||0,lab(e.iP),lab(e.all)]}));
  const csv=rows.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(';')).join('\n');try{await navigator.clipboard.writeText(csv);$('tdNote').textContent='Tabelle kopiert, z. B. in Excel einfügen.'}catch(e){$('tdNote').textContent='Kopieren nicht möglich.'}}
+
+/* Testtag-Timer */
+function curLauf(){if(!R)return null;const el=elapsed();let s=R.plan.seg[0];for(const g of R.plan.seg){if(el>=g.t0)s=g;else break}
+ if(s.kind==='prep')return 1;if(s.kind==='walk')return Math.min(s.rep+1,R.n.reps);return s.rep||1}
+function ttUi(on){$('m_bStart').classList.toggle('hide',on);$('m_bPause').classList.toggle('hide',!on);$('m_bStop').classList.toggle('hide',!on);$('m_bPause').textContent='Pause';
+ $('ttN').disabled=on;if(on&&$('tdSet'))$('tdSet').open=false;$('mnav').querySelectorAll('button').forEach(b=>b.disabled=on);if(on)$('m_done').innerHTML='';
+ if(!on){$('m_ph').textContent='Intervall-Timer';$('m_ph').className='ph'}ttRender()}
+function ttDone(full,r){const d=curDay();$('m_ph').textContent=full?'Test beendet':'Timer gestoppt';$('m_big').textContent=full?'Ende':'--:--';
+ const open=d?d.people.filter(p=>!p.iv).length:0;
+ $('m_done').innerHTML=full&&open?`<button type="button" class="go" id="m_all">Alle ${open} ohne Ausstieg: ${r.n.reps} Läufe geschafft</button>`:'';
+ if($('m_all'))$('m_all').onclick=()=>{d.people.forEach(p=>{if(!p.iv)p.iv='all'});save();$('m_done').innerHTML='';ttRender()}}
+$('ttN').onchange=e=>{const d=curDay();if(d){d.tN=e.target.value;save()}};
+$('m_bStart').onclick=()=>start('tt');$('m_bPause').onclick=pause;$('m_bStop').onclick=()=>finish(false);
 function render(){tabs();const h=S.sec==='hist',rg=S.sec==='regel',td=S.sec==='tt';$('tabs').classList.toggle('hide',h||rg||td);$('stage').classList.toggle('hide',h||rg||td);$('tt').classList.toggle('hide',!td);if(td){$('hist').classList.add('hide');$('regel').classList.add('hide');ttRender();return}$('hist').classList.toggle('hide',!h);$('regel').classList.toggle('hide',!rg);if(rg){rtRender();return}
  if(h){$('hTest').innerHTML=Object.entries(TESTS).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('')+'<option value="regel">Regeltest</option>';const last=S.results[S.results.length-1];if(last)$('hTest').value=last.test;hist()}
  else{side();idle()}}
