@@ -128,6 +128,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
   <aside class="side" id="side">
     <div class="panel">
       <h2 id="tTitle">Test</h2>
+      <div id="varBox"></div>
       <label for="norm">Norm</label>
       <select id="norm"></select>
       <div class="sum" id="sum"></div>
@@ -751,7 +752,10 @@ const TESTS={
  interval:{name:'FIFA-Intervalltest (Helsen)',tab:'FIFA-Intervall'},
  sprint:{name:'FIFA-Sprints 6 × 40 m',tab:'FIFA-Sprints'},
  sds:{name:'Single-Double-Single',tab:'SDS-Test'},
- ariet:{name:'Futsal-Levellauf (ARIET)',tab:'Futsal-Level'}
+ ariet:{name:'Futsal-ARIET (FIFA)',tab:'Levellauf',grp:'level'},
+ yyie2:{name:'Yo-Yo Endurance 2',tab:'Levellauf',grp:'level'},
+ yyir1:{name:'Yo-Yo Recovery 1',tab:'Levellauf',grp:'level'},
+ beep:{name:'Beep-Test 20 m',tab:'Levellauf',grp:'level'}
 };
 const SDSBASE={sets:3,reps:5,a:12,b:16,rest:6,repRest:24,setRest:60,miss:0};
 const DEF={
@@ -786,14 +790,20 @@ const DEF={
   {id:'m1',label:'FIFA Futsal · Männer international / Kat. 1',target:'15.5-3'},
   {id:'m2',label:'FIFA Futsal · Männer untere Kategorien',target:'15-3'},
   {id:'w1',label:'FIFA Futsal · Frauen international / Kat. 1',target:'14-8'},
-  {id:'w2',label:'FIFA Futsal · Frauen untere Kategorien',target:'14-3'}]
+  {id:'w2',label:'FIFA Futsal · Frauen untere Kategorien',target:'14-3'}],
+ yyie2:[{id:'frei',label:'Ohne Norm (bis zum Abbruch)',target:''}],
+ yyir1:[{id:'frei',label:'Ohne Norm (bis zum Abbruch)',target:''}],
+ beep:[{id:'frei',label:'Ohne Norm (bis zum Abbruch)',target:''}]
 };
 const FIELDS={
  interval:[['reps','Läufe',1],['run','Laufzeit 75 m (s)',.1],['walk','Gehzeit 25 m (s)',.1]],
  sprint:[['reps','Sprints',1],['norm','Norm 40 m (s)',.01],['pause','Abstand der Starts (s)',1]],
  cooper:[['dist','Ziel (m)',10],['min','Dauer (min)',1]],
  sds:[['sets','Serien',1],['reps','Wdh. je Serie',1],['a','Single (s)',.1],['b','Double (s)',.1],['rest','Pause zw. Läufen (s)',1],['repRest','Pause nach Wdh. (s)',1],['setRest','Extra zw. Serien (s)',1],['dS','Strecke Single (m)',1],['dD','Strecke Double (m)',1],['miss','Erlaubte Fehlläufe',1],['warm','Einlauf-Serie (0/1)',1]],
- ariet:[['target','Ziel (Level-Shuttle, z. B. 15-3)','t']]
+ ariet:[['target','Ziel (Level-Shuttle, z. B. 15-3)','t']],
+ yyie2:[['target','Ziel (Level-Shuttle, z. B. 17-2)','t']],
+ yyir1:[['target','Ziel (Level-Shuttle, z. B. 17-2)','t']],
+ beep:[['target','Ziel (Stufe-Bahn, z. B. 10-5)','t']]
 };
 const TX='font-family="Barlow,sans-serif" fill="currentColor"';
 const cone=(x,y,l,dy=-12)=>`<path d="M${x-6},${y+6} L${x},${y-7} L${x+6},${y+6}Z" fill="#f07c1b" stroke="#7a3a06" stroke-width="1"/>`+(l?`<text x="${x}" y="${y+dy}" text-anchor="middle" font-size="13" font-weight="600" ${TX}>${l}</text>`:'');
@@ -829,18 +839,35 @@ const FIG={
   <path d="M120,192 H216" stroke="currentColor" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ah)" marker-start="url(#ah)"/><text x="232" y="196" font-size="12" ${TX}>seitwärts 12,5 m</text>
   <text x="128" y="224" font-size="12" ${TX}>A: 2,5 m hinter B, 5 s Erholung</text></svg>`
 };
+const figSh=(rec)=>`<h3>Aufbau</h3><svg viewBox="0 0 360 170" role="img" aria-label="Pendelstrecke 20 Meter${rec?' mit Erholungszone':''}">${ARR}
+  <line x1="${rec?90:50}" y1="40" x2="${rec?90:50}" y2="130" stroke="#e0262b" stroke-width="3"/><line x1="320" y1="40" x2="320" y2="130" stroke="currentColor" stroke-width="3"/>
+  ${rec?`<rect x="30" y="40" width="60" height="90" fill="#9aa39b" opacity=".35"/><text x="60" y="152" text-anchor="middle" font-size="12" ${TX}>Erholung ${rec}</text>`:''}
+  <text x="${rec?90:50}" y="30" text-anchor="middle" font-size="13" font-weight="600" ${TX}>Start</text><text x="320" y="30" text-anchor="middle" font-size="13" font-weight="600" ${TX}>Wende</text>
+  <path d="M${rec?100:60},72 H310" stroke="#d9a800" stroke-width="3" marker-end="url(#ay)"/><path d="M310,98 H${rec?100:60}" stroke="#d9a800" stroke-width="3" marker-end="url(#ay)"/>
+  <text x="${rec?205:185}" y="64" text-anchor="middle" font-size="13" font-weight="600" ${TX}>20 m</text></svg>`;
+FIG.yyie2=figSh('2,5 m');FIG.yyir1=figSh('5 m');FIG.beep=figSh('');
 const HOW={
  cooper:'<p><b>Ablauf:</b> 12 Minuten so weit wie möglich laufen, meist auf der 400-m-Bahn.</p><ol><li>Startsignal: langer Ton.</li><li>Jede Minute ein kurzer Ton, die Restzeit wird angesagt.</li><li>Letzte 3 Sekunden: Countdown, dann Schlusssignal.</li></ol><p style="margin-top:8px">Tippe nach jeder Runde auf „+1 Runde“, dann steht die Strecke am Ende schon im Ergebnis.</p>',
  interval:'<p><b>Ablauf:</b> 75 m laufen, 25 m gehen, im Wechsel. Auf der Bahn sind 4 Intervalle eine Runde.</p><ol><li>Langer Ton: Laufen.</li><li>Doppelton: Du musst in der Gehzone sein, jetzt gehen.</li><li>Hoher Pieps (optional): Hälfte der Laufzeit, du solltest jetzt bei 37,5 m sein.</li><li>3 kurze Töne: gleich geht der nächste Lauf los.</li></ol><p style="margin-top:8px">SFV: Einmal die Norm zu verfehlen ist erlaubt. Start jeweils aus dem Stand.</p>',
  sprint:'<p><b>Ablauf:</b> 40-m-Sprints mit fliegendem Start, dazwischen zurückgehen.</p><ol><li>Langer Ton: Sprint.</li><li>Die Tafel zeigt die Norm, danach läuft die Gehpause bis zum nächsten Start.</li><li>10 s vorher Ansage, dann 3-2-1.</li></ol><p style="margin-top:8px">SFV: Bei einem Fehlversuch ist sofort ein siebter Lauf möglich. Die Zeit stoppt dein Partner, sie wird im Ergebnis eingetragen.</p>',
  sds:'<p><b>Aufbau:</b> Hütchen A–B–C–D auf einer Linie im Abstand von 20 m (Frauen 17 m). Die Wendestange P steht 36 m vor D (Frauen 30 m), 4 m seitlich versetzt. Gleiche das am besten mit eurer Vorgabe ab.</p><ol><li>Single: A → D (60 m).</li><li>6 s Pause, dann Double: D → Stange → D (2 × 36 m).</li><li>6 s Pause, dann Single: D → A.</li><li>24 s Pause bis zur nächsten Wiederholung, 3 Serien à 5.</li></ol><p style="margin-top:8px">Mit Zwischentönen hörst du an jedem Hütchen bzw. an der Wende einen hohen Pieps, das hilft beim Tempo.</p>',
+ yyie2:'<p><b>Ablauf:</b> Pendellauf nur vorwärts, ohne Seitwärts-Teil.</p><ol><li>20 m zur Wendelinie und zurück, im Tempo der Töne. Hoher Pieps zur Wende, Doppelton bei Ankunft.</li><li>5 s Erholung: 2,5 m hinter die Startlinie gehen und zurück.</li><li>Neues Level = Dreiklang, das Tempo steigt.</li><li>Wer zweimal zu spät an der Linie ist, scheidet aus. Ergebnis ist das letzte vollständige Shuttle.</li></ol>',
+ yyir1:'<p><b>Ablauf:</b> Wie Yo-Yo Endurance 2, aber mit längerer Erholung und niedrigerem Starttempo.</p><ol><li>20 m zur Wendelinie und zurück im Tempo der Töne.</li><li>10 s Erholung: 2 × 5 m locker traben.</li><li>Neues Level = Dreiklang, das Tempo steigt.</li><li>Zweimal zu spät = Ende. Ergebnis ist das letzte vollständige Shuttle.</li></ol>',
+ beep:'<p><b>Ablauf:</b> Pendellauf zwischen zwei Linien im Abstand von 20 m, ohne Pause.</p><ol><li>Bei jedem Ton muss die nächste Linie erreicht sein.</li><li>Etwa jede Minute beginnt eine neue Stufe (Dreiklang), das Tempo steigt um 0,5 km/h.</li><li>Wer zweimal hintereinander die Linie nicht rechtzeitig erreicht, scheidet aus.</li></ol><p style="margin-top:8px">Version mit 8,5 km/h Start und Stufen von etwa einer Minute.</p>',
  ariet:'<p><b>Aufbau:</b> Linie B ist der Start, A 2,5 m dahinter (Erholung), D 20 m vor B, C 12,5 m seitlich.</p><ol><li>Abwechselnd ein Shuttle vorwärts (B–D–B) und seitwärts (B–C–B).</li><li>Hoher Pieps zur Wende, Doppelton bei Ankunft an B.</li><li>5 s aktive Erholung: zu A und zurück.</li><li>Das Tempo steigt mit jedem Level; neues Level = Dreiklang.</li></ol><p style="margin-top:8px">Am Ende „Stopp & auswerten“ drücken, das erreichte Level wird übernommen.</p>'
 };
 
 /* ARIET-Levels (Yo-Yo IE2): Level, Anzahl Shuttles; Tempo = 7,5 + Level/2 km/h */
 const ALV=[[8,2],[10,2],[12,2],[13,8],[13.5,8],[14,8],[14.5,3],[15,3],[15.5,6],[16,6],[16.5,6],[17,6],[17.5,6],[18,6],[18.5,6],[19,6],[19.5,6],[20,6],[20.5,6],[21,6]];
 const SH=[];{let cum=0,k=0;for(const[l,n]of ALV)for(let i=1;i<=n;i++){k++;const fw=k%2===1;cum+=fw?40:25;SH.push({k,l,i,fw,v:7.5+l/2,cum,tag:de(l,1)+'-'+i})}}
-const shByTag=t=>SH.find(s=>s.tag===String(t).trim().replace('.',','))||SH.find(s=>(s.l+'-'+s.i)===String(t).trim());
+const mk=(lv,dist,f)=>{const a=[];let cum=0,k=0;for(const[l,n,v]of lv)for(let i=1;i<=n;i++){k++;const x={k,l,i,v:v??7.5+l/2};Object.assign(x,f?f(x):{});cum+=x.d??dist;x.cum=cum;x.tag=de(l,1)+'-'+i;a.push(x)}return a};
+const BEEP=Array.from({length:21},(_,j)=>{const v=8.5+j*.5;return[j+1,Math.round(60*v/72),v]});
+const LV={ariet:{sh:SH,rec:5,start:'11,5 km/h'},
+ yyie2:{sh:mk(ALV,40),rec:5,start:'11,5 km/h'},
+ yyir1:{sh:mk([[5,1],[9,1],[11,2],[12,3],[13,4],[14,8],[15,8],[16,8],[17,8],[18,8],[19,8],[20,8],[21,8],[22,8],[23,8]],40),rec:10,start:'10 km/h'},
+ beep:{sh:mk(BEEP,20),rec:0,start:'8,5 km/h'}};
+const shIn=(t,tag)=>{const L=LV[t].sh,x=String(tag||'').trim();if(!x)return null;return L.find(s=>s.tag===x.replace('.',','))||L.find(s=>(s.l+'-'+s.i)===x)||null};
+const shByTag=t=>shIn('ariet',t);
 
 /* ---------- Zustand ---------- */
 let S={ov:{},custom:{},results:[],sel:{},opts:{voice:true,split:true,track:400},tab:'interval',sec:'lauf',upd:0};
@@ -878,6 +905,11 @@ function build(t,n,o){const seg=[],ev=[];let T=0;
    run(tm[2],'Single D → A',n.dS,[1/3,2/3]);
    if(k<tot){const p=+n.repRest+(r===n.reps?+n.setRest:0);e(T,'stop',r===n.reps?`Serie ${s} beendet`:`${k} von ${tot}`);add('rest',p,r===n.reps?'Serienpause':'Erholung',`Nächste: Wdh. ${k+1} von ${tot}`,{rep:k,done:k});pips(T)}}
   e(T,'end','Test beendet')}
+ if(t==='yyie2'||t==='yyir1'||t==='beep'){let last=0;const L=LV[t];for(const s of L.sh){const nl=s.l!==last;last=s.l;
+   if(t==='beep'){const d=20/(s.v/3.6);e(T,nl?'level':'go',nl?`Stufe ${s.l}`:null);add('run',d,'Laufen',`Stufe ${s.l} · Bahn ${s.i} · ${de(s.v,1)} km/h`,{sh:s});continue}
+   const half=20/(s.v/3.6);e(T,nl?'level':'go',nl?`Level ${de(s.l,1)}`:null);if(o.split)e(T+half,'split');
+   add('run',2*half,'Laufen',`Level ${de(s.l,1)} · Shuttle ${s.i} · 2 × 20 m`,{sh:s});e(T,'stop');add('rest',L.rec,'Erholung',`${t==='yyir1'?'2 × 5 m locker traben':'2 × 2,5 m gehen'} · ${de(s.cum,0)} m`,{sh:s,done:1})}
+  e(T,'end','Ende der Levels')}
  if(t==='ariet'){let last=0;for(const s of SH){const half=20/(s.v/3.6);
    e(T,s.l!==last?'level':'go',s.l!==last?`Level ${de(s.l,1)}`:null);last=s.l;if(o.split)e(T+half,'split');
    add('run',2*half,s.fw?'Vorwärts':'Seitwärts',`Level ${de(s.l,1)} · Shuttle ${s.i} · ${s.fw?'B → D → B':'B → C → B'}`,{sh:s});
@@ -932,7 +964,7 @@ function showResult(r,el,full){const{t,n,plan}=r;const done=plan.seg.filter(g=>g
  if(t==='sprint')h+=`<div style="grid-column:1/-1"><label for="rT">Zeiten in s (mit Leerzeichen getrennt)</label><input id="rT" inputmode="decimal" placeholder="z. B. 5,9 6,0 6,1 6,0 6,2 6,1"></div><div><label for="rB">Fehlversuche über Norm</label><input id="rB" type="number" min="0" value="0"></div>`;
  if(t==='cooper')h+=`<div><label for="rA">Strecke (m)</label><input id="rA" type="number" min="0" step="10" value="${r.laps*S.opts.track}"></div>`;
  if(t==='sds'){const reps=new Set(done.filter(g=>g.title==='Single D → A').map(g=>g.rep)).size;h+=`<div><label for="rA">Wiederholungen geschafft (von ${n.sets*n.reps})</label><input id="rA" type="number" min="0" value="${reps}"></div><div><label for="rB">Fehlläufe</label><input id="rB" type="number" min="0" value="0"></div>`}
- if(t==='ariet'){const ls=done.length?done[done.length-1].sh:SH[0];h+=`<div><label for="rL">Erreichtes Level-Shuttle</label><select id="rL">${SH.map(s=>`<option value="${s.k}"${s===ls?' selected':''}>${s.tag} · ${s.cum} m</option>`).join('')}</select></div>`}
+ if(LV[t]){const L=LV[t].sh;const ls=done.length?done[done.length-1].sh:L[0];h+=`<div><label for="rL">Erreichtes ${t==='beep'?'Stufe-Bahn':'Level-Shuttle'}</label><select id="rL">${L.map(s=>`<option value="${s.k}"${s===ls?' selected':''}>${s.tag} · ${s.cum} m</option>`).join('')}</select></div>`}
  h+=`<div style="grid-column:1/-1"><label for="rN">Notiz</label><input id="rN" placeholder="Wetter, Platz, Gefühl …"></div></div><div class="verdict" id="rV"></div>
  <div class="ctl"><button class="go" type="submit">Ergebnis speichern</button><button class="ps" type="button" id="rX">Verwerfen</button></div>`;
  f.innerHTML=h;f.classList.remove('hide');$('live').classList.add('hide');f._ctx={t,n};f.oninput=()=>verdict();verdict();
@@ -943,7 +975,7 @@ function evalRes(){const{t,n}=$('res')._ctx;const v=id=>$(id)?Number(String($(id
   o={value:mx,unit:'s',low:1,target:+n.norm,txt:ts.length?`Bestzeit ${de(Math.min(...ts),2)} s, langsamste ${de(mx,2)} s`:'Ohne Zeiten',pass:b<=1&&(mx==null||ts.filter(x=>x>n.norm).length<=1)}}
  if(t==='cooper'){const a=v('rA');o={value:a,unit:'m',target:+n.dist,txt:`${de(a,0)} m in ${n.min} min`,pass:a>=n.dist}}
  if(t==='sds'){const a=v('rA'),b=v('rB'),tot=n.sets*n.reps;o={value:a,unit:'Wdh.',target:tot,txt:`${a} von ${tot} Wiederholungen${b?`, ${b} Fehlläufe`:''}`,pass:a>=tot&&b<=n.miss}}
- if(t==='ariet'){const s=SH[v('rL')-1]||SH[0];const tg=shByTag(n.target);o={value:s.cum,unit:'m',target:tg?tg.cum:null,txt:`Level ${s.tag} · ${de(s.cum,0)} m`,pass:tg?s.k>=tg.k:false}}
+ if(LV[t]){const L=LV[t].sh;const s=L[v('rL')-1]||L[0];const tg=shIn(t,n.target);o={value:s.cum,unit:'m',target:tg?tg.cum:null,txt:`${t==='beep'?'Stufe':'Level'} ${s.tag} · ${de(s.cum,0)} m`,pass:tg?s.k>=tg.k:true}}
  return o}
 function verdict(){const o=evalRes();const el=$('rV');el.textContent=o.pass?'Norm erfüllt':'Norm nicht erfüllt';el.className='verdict '+(o.pass?'ok':'no')}
 function closeRes(){$('res').classList.add('hide');$('live').classList.remove('hide');idle()}
@@ -970,22 +1002,24 @@ async function wav(){const t=S.tab,n=curNorm(t),p=build(t,n,S.opts);const sr=110
 /* ---------- Oberfläche ---------- */
 if(S.tab==='hist'||S.tab==='regel'){S.sec=S.tab;S.tab='interval'}S.sec=S.sec||'lauf';
 const SUB={tt:'Leistungsprüfung erfassen und auswerten',lauf:'Lauftests mit Signaltönen und Normen',regel:'Regelfragen üben und Prüfung simulieren',hist:'Deine Ergebnisse im Überblick'};
-function tabs(){$('tabs').innerHTML=Object.entries(TESTS).map(([k,v])=>`<button role="tab" data-t="${k}" aria-selected="${S.tab===k}">${v.tab}</button>`).join('');
+function tabs(){$('tabs').innerHTML=Object.entries(TESTS).filter(([k,v])=>!v.grp||k==='ariet').map(([k,v])=>{const sel=v.grp?TESTS[S.tab]?.grp===v.grp:S.tab===k;return `<button role="tab" data-t="${v.grp?'@'+v.grp:k}" aria-selected="${sel}">${v.tab}</button>`}).join('');
  $('mnav').querySelectorAll('button').forEach(b=>b.dataset.s===S.sec?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('secSub').textContent=SUB[S.sec]}
 $('mnav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||R)return;S.sec=b.dataset.s;save();render();scrollTo(0,0)});
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||R)return;S.tab=b.dataset.t;save();render()});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||R)return;const t=b.dataset.t;S.tab=t[0]==='@'?(S.lastLevel||'ariet'):t;save();render()});
 function summary(t,n){if(t==='interval')return`${n.reps} × 75 m in ${de(n.run)} s · 25 m gehen in ${de(n.walk)} s · ${de(n.reps*100,0)} m`;
  if(t==='sprint')return`${n.reps} × 40 m in max. ${de(n.norm,2)} s · Start alle ${n.pause} s`;
  if(t==='cooper')return`${n.min} Minuten · Ziel ${de(n.dist,0)} m`;
  if(t==='sds')return`${n.sets} × ${n.reps} Wdh. · ${de(n.a)}–${de(n.b)}–${de(n.a)} s · ${n.dS} m / ${n.dD} m${n.warm?' · mit Einlauf-Serie':''}`;
- if(t==='ariet'){const s=shByTag(n.target);return s?`Ziel Level ${s.tag} · ${de(s.cum,0)} m · Start mit 11,5 km/h`:'Ziel unbekannt, Format z. B. 15-3'}}
+ if(LV[t]){const s=shIn(t,n.target);const st=`Start mit ${LV[t].start}`;return s?`Ziel ${t==='beep'?'Stufe':'Level'} ${s.tag} · ${de(s.cum,0)} m · ${st}`:n.target?'Ziel unbekannt, Format z. B. 15-3':`Ohne Norm, bis zum Abbruch · ${st}`}}
 function idle(){if(R||S.tab==='hist')return;const t=S.tab,n=curNorm(t),p=build(t,n,S.opts);const ph=$('ph');ph.textContent=TESTS[t].name;ph.className='ph';
  $('big').textContent=fmt(p.end);$('sub').textContent=summary(t,n);$('prog').style.width='0';$('el').textContent='00:00 / '+fmt(p.end);$('nx').textContent='Dauer inkl. 10 s Vorlauf'}
-function side(){const t=S.tab,l=norms(t),n=curNorm(t);$('tTitle').textContent=TESTS[t].name;
+function side(){const t=S.tab,l=norms(t),n=curNorm(t);$('tTitle').textContent=TESTS[t].grp?'Levellauf':TESTS[t].name;
+ $('varBox').innerHTML=TESTS[t].grp?`<label for="vSel">Variante</label><select id="vSel">${Object.entries(TESTS).filter(([k,v])=>v.grp===TESTS[t].grp).map(([k,v])=>`<option value="${k}"${k===t?' selected':''}>${esc(v.name)}</option>`).join('')}</select>`:'';
+ if($('vSel'))$('vSel').onchange=e=>{if(R)return;S.tab=S.lastLevel=e.target.value;save();render()};
  $('norm').innerHTML=l.map(x=>`<option value="${esc(x.id)}"${x.id===n.id?' selected':''}>${esc(x.label)}${x.pre?'':' (eigene)'}</option>`).join('');
  $('sum').textContent=summary(t,n);$('nnote').textContent=n.note||'';$('how').innerHTML=FIG[t]+HOW[t];
  $('trackBox').classList.toggle('hide',t!=='cooper');$('oTrack').value=S.opts.track;$('oVoice').checked=S.opts.voice;$('oSplit').checked=S.opts.split;
- $('oSplit').parentElement.classList.toggle('hide',!(t==='sds'||t==='ariet'||t==='interval'));
+ $('oSplit').parentElement.classList.toggle('hide',!(t==='sds'||t==='ariet'||t==='interval'||t==='yyie2'||t==='yyir1'));
  $('eLabel').value=n.label;$('eFields').innerHTML=FIELDS[t].map(([k,lab,st])=>`<div><label for="f_${k}">${lab}</label><input id="f_${k}" ${st==='t'?'':`type="number" step="${st}" inputmode="decimal"`} value="${esc(n[k])}"></div>`).join('');
  $('eDel').textContent=n.pre?'Auf Standard zurücksetzen':'Norm löschen'}
 function readEd(){const t=S.tab,o={label:$('eLabel').value.trim().slice(0,80)||'Eigene Norm'};for(const[k,,st]of FIELDS[t]){const v=$('f_'+k).value;o[k]=st==='t'?v.trim():Math.max(0,Number(String(v).replace(',','.'))||0)}
