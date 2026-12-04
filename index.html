@@ -41,7 +41,7 @@ input,select{background:var(--card);border:1px solid var(--line);border-radius:8
 </style>
 <header class="top">
   <h1>Lauftest-Trainer für Schiedsrichter</h1>
-  <p>Cooper, FIFA-Intervall und Sprints, Single-Double-Single und Futsal-ARIET, mit Signaltönen, Normen und Verlauf.</p>
+  <p>Cooper, FIFA-Intervall und Sprints, Single-Double-Single, Futsal-ARIET und Regeltest, mit Signaltönen, Normen und Verlauf.</p>
 </header>
 <nav class="tabs" id="tabs" role="tablist"></nav>
 
@@ -154,6 +154,478 @@ td button{min-height:36px;padding:0 10px;background:transparent;border:1px solid
 .sync{font-size:13px;color:var(--mute);margin-top:10px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.5em;color:var(--mute)}.stack td:empty{display:none}}
 </style>
+<style>
+.rt{padding:12px max(5vw,16px) 48px;max-width:1000px;margin:auto}
+.rt .head{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:14px}
+.rt h2{font-size:clamp(30px,4vw,40px)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{background:var(--card);border:1px solid var(--line)}.seg button[aria-pressed=true]{background:var(--board);color:var(--y);border-color:var(--board)}
+.qcard{background:var(--board);color:#f4f2e8;border-radius:18px;padding:clamp(18px,3vw,30px);box-shadow:0 18px 40px -20px #000a}
+.qmeta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#b9b8ad;font-size:14px;margin-bottom:10px}
+.qtext{font-size:clamp(18px,2.2vw,22px);line-height:1.45;margin:0}
+.qans{margin-top:16px;border-top:1px solid #ffffff22;padding-top:14px}
+.qans b{display:block;font-family:"Barlow Condensed";font-size:24px;color:var(--y);line-height:1.15;margin-bottom:6px}
+.qans p{margin:0;color:#dcdacd;font-size:16px}
+.flag{display:inline-block;margin-top:10px;font-size:13px;color:#ffb4b4}
+.qcard textarea{width:100%;min-height:90px;margin-top:14px;background:#1b1c19;border:1px solid #3a3b35;color:#f4f2e8;border-radius:8px;padding:10px;font:16px/1.4 Barlow,sans-serif}
+.qcard .ctl button{font-size:17px}
+.rv{display:grid;gap:12px;margin-top:16px}
+.rv .it{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.rv .it p{margin:4px 0}.rv .own{color:var(--mute)}.rv .sol{font-weight:600}
+.pts{display:flex;gap:6px;margin-top:8px}.pts button{min-width:52px;background:var(--bg);border:1px solid var(--line)}.pts button[aria-pressed=true]{background:var(--board);color:var(--y)}
+.total{position:sticky;bottom:0;background:var(--bg);padding:12px 0;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:12px}
+.total .cond{font-size:28px}
+</style>
+<section class="rt hide" id="regel">
+  <div class="head">
+    <h2>Regeltest üben</h2>
+    <div class="seg" id="rMode"><button type="button" data-m="ueben" aria-pressed="true">Üben</button><button type="button" data-m="pruef" aria-pressed="false">Prüfung (15 Fragen)</button></div>
+  </div>
+  <div id="rBody"></div>
+  <p class="note" id="rInfo"></p>
+</section>
+<script type="application/json" id="fragen">[
+{
+"id": "e01",
+"r": 12,
+"q": "Ein Spieler der Mannschaft A läuft allein auf das Tor zu und hat eine klare Torchance. Im Strafraum bringt der Torhüter diesen Spieler durch eine ballorientierte fahrlässige Grätsche zu Fall. Was entscheidet der SR?",
+"a": "Strafstoß, Verwarnung (GK) für den Torhüter",
+"e": "Vereitelung einer klaren Torchance im eigenen Strafraum durch einen Versuch, den Ball zu spielen: Die Strafe wird von Rot auf Gelb reduziert.",
+"s": "eigen"
+},
+{
+"id": "e02",
+"r": 12,
+"q": "Nach einem Foulspiel entscheidet der SR auf direkten Freistoß für Mannschaft A. Kurz darauf schießt ein Spieler von Mannschaft B den Ball aus Verärgerung über diese Entscheidung weg. Was entscheidet der SR?",
+"a": "Verwarnung (GK) für den Spieler von B, direkter Freistoß für A wie entschieden",
+"e": "Wegschießen des Balls verzögert die Spielfortsetzung und ist verwarnungswürdig. Die Spielfortsetzung bleibt der bereits verhängte Freistoß.",
+"s": "eigen"
+},
+{
+"id": "e03",
+"r": 12,
+"q": "Nach einem Schuss fängt der Torwart den Ball. Der Schiedsrichter zeigt mit seiner Hand den Countdown von 8 Sekunden an. Auch nach dieser Zeit hat der Torwart den Ball noch immer in der Hand. Entscheidung?",
+"a": "Eckstoß für die gegnerische Mannschaft, keine PS",
+"e": "Acht-Sekunden-Regel für Torhüter (seit 2025/26): Die letzten fünf Sekunden zeigt der SR mit der Hand an.",
+"s": "eigen"
+},
+{
+"id": "e04",
+"r": 12,
+"q": "Im Mittelfeld dribbelt der Spieler Nr. 12 und wird dann vom Gegenspieler Nr. 8 von hinten mit offener Sohle im Wadenbereich durch eine Grätsche brutal getroffen. Entscheidung des SR?",
+"a": "Direkter Freistoß, Feldverweis (RK) für Nr. 8",
+"e": "Grobes Foulspiel: übermäßige Härte, Gesundheit des Gegners gefährdet.",
+"s": "eigen"
+},
+{
+"id": "e05",
+"r": 12,
+"q": "Nach einer Ecke läuft der Konter für Mannschaft A. Der Spieler Nr. 3 will den Ball vorantreiben und somit eine 3-gegen-2-Situation aufbauen. Kurz bevor dies passieren kann, wird er kurz hinter der Mittellinie vom Gegenspieler Nr. 4 am Trikot gehalten und kommt zu Fall. Entscheidung?",
+"a": "Direkter Freistoß, Verwarnung (GK) für Nr. 4",
+"e": "Unterbinden eines aussichtsreichen Angriffs (taktisches Foul).",
+"s": "eigen"
+},
+{
+"id": "e06",
+"r": 12,
+"q": "Nach einem langen Ball kann sich der Stürmer den Ball außerhalb des Strafraums am Torwart vorbeilegen und hätte dann nur noch das freie Tor vor sich. Doch der Torwart holt ihn mit einer Grätsche von den Beinen. Entscheidung?",
+"a": "Direkter Freistoß, Feldverweis (RK) für den Torwart",
+"e": "Vereitelung einer klaren Torchance außerhalb des Strafraums: keine Reduzierung der Strafe.",
+"s": "eigen"
+},
+{
+"id": "e07",
+"r": 11,
+"q": "Nach einem Pass in die Tiefe steht die Nr. 2 von Mannschaft A im Abseits. Sie bleibt stehen und macht keine Anstalten, zum Ball zu gehen oder diesen zu spielen. Von hinten kommt nun die Nr. 13 gesprintet, die nicht im Abseits stand, dribbelt den Ball und schießt ihn ins Tor. Entscheidung?",
+"a": "Tor, Anstoß, keine PS",
+"e": "Eine Abseitsstellung allein ist nicht strafbar. Nr. 2 greift nicht ins Spiel ein und beeinflusst keinen Gegner.",
+"s": "eigen"
+},
+{
+"id": "e08",
+"r": 12,
+"q": "Im Mittelfeld wird ein Spieler von Mannschaft A durch eine rücksichtslose Grätsche von Nr. 3 zu Fall gebracht. Entscheidung?",
+"a": "Direkter Freistoß, Verwarnung (GK) für Nr. 3",
+"e": "Rücksichtsloses Foulspiel ist verwarnungswürdig.",
+"s": "eigen"
+},
+{
+"id": "e09",
+"r": 12,
+"q": "Kurz vor dem eigenen Strafraum wird der Verteidiger fahrlässig gefoult. Entscheidung?",
+"a": "Direkter Freistoß für die Mannschaft des Verteidigers am Tatort, keine PS",
+"e": "Fahrlässiges Foulspiel: Freistoß ohne persönliche Strafe.",
+"s": "eigen"
+},
+{
+"id": "e10",
+"r": 12,
+"q": "Aus Verärgerung über den Schiedsrichter wirft der Trainer der Mannschaft A während des laufenden Spiels seine Trinkflasche auf das Spielfeld in Richtung des Balles. Entscheidung?",
+"a": "Spielunterbrechung, direkter Freistoß für B dort, wo die Flasche den Ball traf bzw. getroffen hätte, Feldverweis (RK) für den Trainer",
+"e": "Teamoffizielle, die einen Gegenstand aufs Spielfeld werfen und damit ins Spiel eingreifen, werden des Feldes verwiesen (Regel 12.4).",
+"s": "eigen"
+},
+{
+"id": "e11",
+"r": 15,
+"q": "Ein Spieler der Heimmannschaft möchte einen Einwurf ausführen. Er wirft den Ball, dieser kommt erst außerhalb des Spielfeldes auf dem Boden auf, bevor er ins Spielfeld gelangt. Der Wurf war jedoch so schlecht gezielt, dass der Gegner den Ball annehmen und allein auf das Tor zulaufen kann. Wie entscheidet der Schiedsrichter?",
+"a": "Wiederholung des Einwurfs durch die Heimmannschaft, keine PS. Kein Vorteil möglich",
+"e": "Der Einwurf ist nicht falsch ausgeführt, der Ball wurde aber nicht ordnungsgemäß ins Spiel gebracht: Er muss direkt ins Spielfeld gelangen und darf vorher außerhalb nicht den Boden berühren. Deshalb wiederholt dieselbe Mannschaft. Anders als z. B. beim Freistoß mit rollendem Ball ist hier kein Vorteil möglich.",
+"s": "eigen"
+},
+{
+"id": "e12",
+"r": 13,
+"q": "Der Schiedsrichter entscheidet auf Freistoß für die Gäste im Mittelfeld. Der Kapitän möchte diesen schnell ausführen und spielt den Ball, während dieser sich noch bewegt. Dabei schießt er seinen Mitspieler so unglücklich an, dass der Ball von diesem zu einem Stürmer der Heimmannschaft fliegt. Dieser kann nun allein aufs gegnerische Tor zulaufen. Entscheidung?",
+"a": "Weiterspielen (Vorteil), keine PS",
+"e": "Ein Freistoß muss mit ruhendem Ball ausgeführt werden. Der Ball ist aber im Spiel, deshalb kann der SR seit 2026/27 bei der falsch ausgeführten Fortsetzung Vorteil geben.",
+"s": "eigen"
+},
+{
+"id": "e13",
+"r": 12,
+"q": "Nach einem Eckball köpft der Stürmer mit der Nr. 10 von Gast den Ball auf das Tor. Auf der Linie steht nur noch der Verteidiger Nr. 3 von Heim. Dieser versucht mit einem Hechtsprung, den Ball in Torwartmanier wegzufausten und das Tor zu verhindern. Er berührt den Ball zwar mit der Hand, der Ball geht aber trotzdem ins Tor. Entscheidung Schiedsrichter?",
+"a": "Tor, Anstoß, keine PS",
+"e": "Neu seit 2026/27: Nach einem erfolglosen Versuch, ein Tor mit der Hand zu verhindern, gibt es keine Verwarnung mehr, wenn das Tor fällt. (Bis 2025/26: Verwarnung.)",
+"s": "eigen"
+},
+{
+"id": "e14",
+"r": 16,
+"q": "Der Torwart will den Ball für den Abstoß holen. Dabei lässt er sich sehr viel Zeit, da sein Team mit 2:0 führt. Nach der Aufforderung des Schiedsrichters, sich zu beeilen, greift der Torhüter mit dem Ball in der Hand zur Trinkflasche und trinkt. Entscheidung?",
+"a": "Entweder Fünf-Sekunden-Countdown und nach Ablauf Eckstoß für den Gegner (keine PS), oder sofort Verwarnung (GK) für den Torwart wegen Spielverzögerung und Abstoß, aber nicht beides",
+"e": "Grauzone: Der Countdown mit Eckstoß ist seit 2026/27 die Regelstrafe für einen verzögerten Abstoß. Wählt der SR wegen des demonstrativen Verhaltens die Verwarnung, entfällt der Countdown.",
+"s": "eigen"
+},
+{
+"id": "e15",
+"r": 12,
+"q": "Nr. 3 Heim läuft allein auf das gegnerische Tor zu. Nr. 7 Gast kann ihn nur noch durch ein Trikothalten zu Fall bringen. Dabei stolpert Nr. 3 so glücklich, dass er den Ball noch mit der Fußspitze am herauseilenden Torwart vorbeilegen kann. Der Ball rollt ins Tor. Entscheidung?",
+"a": "Tor, Anstoß, keine PS",
+"e": "Neu seit 2026/27: Wird bei einer Notbremse Vorteil gegeben und fällt das Tor, gibt es keine persönliche Strafe mehr.",
+"s": "eigen"
+},
+{
+"id": "e16",
+"r": 12,
+"q": "Nachdem die Nr. 4 Gast allein auf das gegnerische Tor zuläuft, wird er 5 Meter vor dem Strafraum durch einen Schubser von hinten von Nr. 2 Heim fast zu Fall gebracht. Er kann aber auf den Beinen bleiben. Der Schiedsrichter entscheidet auf Vorteil. Der Spieler umrundet den Torwart, verpasst es dann aber, in das leere Tor zu schießen, und schießt daneben. Entscheidung?",
+"a": "Abstoß, Verwarnung (GK) für Nr. 2",
+"e": "Nach Vorteil bei einer Notbremse ohne Torerfolg wird die Strafe auf Gelb reduziert (unsportliches Betragen).",
+"s": "eigen"
+},
+{
+"id": "e17",
+"r": 8,
+"q": "SR-Ball kurz hinter der Mittellinie mit der Heimmannschaft. Nachdem der SR den Ball aus der Hand fallen lässt, schießt der Spieler der Heimmannschaft diesen, bevor er den Boden berührt, an einen Gegenspieler, der den Abstand bewusst verkürzt hat. Wie entscheidet der SR?",
+"a": "Wiederholung des SR-Balls, Verwarnung (GK) für den Gastspieler",
+"e": "Der Ball ist erst mit Bodenberührung im Spiel. Bewusstes Verkürzen des Abstands ist unsportlich.",
+"s": "eigen"
+},
+{
+"id": "e18",
+"r": 10,
+"q": "Im Elfmeterschießen eines Pokalspiels gibt der SR einem Spieler wegen unzulässigen Täuschens die Gelbe Karte. Der Spieler regt sich darüber vehement auf und diskutiert außenwirksam mit dem SR. Die Mannschaft ist zum Elfmeterschießen bereits nur mit 7 Spielern angetreten. Wie entscheidet der SR?",
+"a": "Gelb-Rot für den Spieler, das Elfmeterschießen wird fortgesetzt",
+"e": "Verwarnungen aus dem Spiel und dem Elfmeterschießen werden addiert. Das Elfmeterschießen wird nicht abgebrochen, wenn ein Team weniger als sieben Spieler hat.",
+"s": "eigen"
+},
+{
+"id": "e19",
+"r": 15,
+"q": "In der letzten Minute will die Heimmannschaft ihren Einwurf vor der Trainerbank der Gäste schnell ausführen. Bevor der Einwurf ausgeführt werden kann, greift ein Auswechselspieler der Gäste in den Wurfarm des Einwerfers und hindert ihn daran. Welche Entscheidung trifft der SR?",
+"a": "Verwarnung (GK) für den Auswechselspieler, Einwurf für die Heimmannschaft",
+"e": "Unsportliches Behindern einer Spielfortsetzung. Da der Ball nicht im Spiel war, bleibt es beim Einwurf.",
+"s": "eigen"
+},
+{
+"id": "e20",
+"r": 12,
+"q": "Ein Spieler der Heimmannschaft steht zur Behandlung mit einem Bein innerhalb und mit einem Bein außerhalb des Spielfeldes. Dabei ist er der vorletzte Verteidiger. Der Ball gelangt zu einem Stürmer, der ohne diesen Verteidiger im Abseits stehen würde und eine klare Torchance hat. Nun sprintet der Verletzte zum Stürmer und bringt ihn im Strafraum durch ein ballorientiertes fahrlässiges Foulspiel zu Fall. Was entscheidet der SR?",
+"a": "Strafstoß, Verwarnung (GK)",
+"e": "Der Spieler zählt für das Abseits mit. Die Notbremse im Strafraum mit Versuch, den Ball zu spielen, wird mit Gelb bestraft. (Lösung aus Regeltest Förderkader 2024/25, Frage 6.)",
+"s": "eigen"
+},
+{
+"id": "e21",
+"r": 12,
+"q": "Bei einem Einwurf der Nr. 5 H verkürzt Nr. 26 G den Abstand und stellt sich provokant vor den Einwerfer. Dieser ist darüber so aufgebracht, dass er den Ball mit hoher Intensität in das Gesicht der Nr. 26 G wirft. Was muss der SR entscheiden?",
+"a": "Indirekter Freistoß für die Heimmannschaft, Verwarnung (GK) für Nr. 26, Feldverweis (RK) für Nr. 5",
+"e": "Zuerst begeht Nr. 26 das Vergehen (Abstand verkürzt), das mit indirektem Freistoß bestraft wird. Der Wurf ins Gesicht ist zusätzlich eine Tätlichkeit und führt zum Feldverweis.",
+"s": "eigen"
+},
+{
+"id": "e22",
+"r": 3,
+"q": "Ein Angreifer läuft allein auf das gegnerische Tor zu und hat nur noch den Torwart vor sich. Als er sich im Strafraum befindet, rennt ein sich hinter dem Tor warmmachender Auswechselspieler auf das Spielfeld und bringt den Angreifer durch ein ballorientiertes fahrlässiges Foulspiel zu Boden. Was entscheidet der SR?",
+"a": "Strafstoß, Feldverweis (RK) für den Auswechselspieler",
+"e": "Die Reduzierung bei der Notbremse gilt nicht für Personen, die unerlaubt das Spielfeld betreten.",
+"s": "eigen"
+},
+{
+"id": "e23",
+"r": 5,
+"q": "Nachdem der Spieler mit der Nr. 9 der Gastmannschaft im gegnerischen Strafraum durch ein Beinstellen zu Fall gebracht wurde, hat der Schiedsrichter auf Strafstoß und keine PS entschieden. Nr. 9 wurde auf dem Spielfeld behandelt und möchte den Strafstoß selbst ausführen. Der Schiedsrichter verweigert ihm dies mit dem Hinweis, dass er aufgrund der Behandlung den Platz verlassen muss. Handelt er richtig?",
+"a": "Nein. Der gefoulte Spieler darf als Schütze nach der Behandlung auf dem Feld bleiben",
+"e": "Ausnahme von der Pflicht, das Spielfeld nach einer Behandlung zu verlassen: der verletzte Strafstoßschütze.",
+"s": "eigen"
+},
+{
+"id": "e24",
+"r": 12,
+"q": "Nach einem rücksichtslosen Foulspiel der Nr. 3 Heim rennt der Trainer des Heimvereins auf den Platz, um den SR zur Rede zu stellen. Was muss der Unparteiische machen?",
+"a": "Direkter Freistoß für die Gäste, Verwarnung (GK) für Nr. 3, Feldverweis (RK) für den Trainer",
+"e": "Betreten des Spielfelds, um einen Spieloffiziellen zur Rede zu stellen, ist für Teamoffizielle ein Feldverweisvergehen.",
+"s": "eigen"
+},
+{
+"id": "e25",
+"r": 13,
+"q": "Bei einem Freistoß etwa 20 Meter vor dem gegnerischen Tor stellt der Torwart seine Mauer aus 3 Spielern. Noch bevor der Freistoß ausgeführt wird, läuft ein Angreifer näher als einen Meter an diese Mauer heran. Der Schütze schießt den Ball jedoch weit über das Tor. Wie entscheidet der SR?",
+"a": "Indirekter Freistoß für die Verteidiger, keine PS",
+"e": "Angreifer müssen bei einer Mauer aus mindestens drei Spielern einen Meter Abstand halten. Alternativ kann der SR auf Vorteil entscheiden und Abstoß geben.",
+"s": "eigen"
+},
+{
+"id": "n01",
+"r": 14,
+"q": "Beim Strafstoß gleitet der Schütze auf dem nassen Rasen aus. Der Ball springt von seinem Schussbein gegen das andere Bein und rollt von dort ins Tor. Entscheidung?",
+"a": "Wiederholung des Strafstoßes, keine PS",
+"e": "Seit 2025/26: Unabsichtliche Doppelberührung des Schützen mit Torerfolg führt zur Wiederholung.",
+"s": "neu"
+},
+{
+"id": "n02",
+"r": 14,
+"q": "Strafstoß für die Gäste. Der Torwart steht bei der Ausführung klar vor der Torlinie. Der Schütze trifft den Ball unsauber, der Ball prallt von seinem eigenen Knie ab und der Torwart fängt ihn. Wie geht es weiter?",
+"a": "Wiederholung des Strafstoßes, keine PS",
+"e": "Schütze (Doppelberührung) und Torwart (zu früh von der Linie) begehen gleichzeitig ein Vergehen, keines wiegt schwerer. Deshalb wird der Strafstoß wiederholt.",
+"s": "neu"
+},
+{
+"id": "n03",
+"r": 14,
+"q": "Beim Strafstoß laufen mehrere Spieler zu früh in den Strafraum. Der Torwart pariert, der Abpraller landet bei einem Angreifer, der selbst zu früh hineingelaufen war, und dieser trifft. Entscheidung?",
+"a": "Indirekter Freistoß für die Verteidiger, keine PS",
+"e": "Der zu früh eingelaufene Angreifer greift ins Spiel ein. Damit ist sein Vergehen strafbar.",
+"s": "neu"
+},
+{
+"id": "n04",
+"r": 10,
+"q": "Im Elfmeterschießen schickt Team B als vierten Schützen nicht den vorher abgesprochenen Spieler, sondern einen anderen spielberechtigten Spieler, der noch nicht geschossen hat. Muss der SR eingreifen?",
+"a": "Nein, die Reihenfolge der Schützen legt jedes Team selbst fest",
+"e": "Der SR wird über die Reihenfolge nicht informiert. Jeder Spieler darf erst ein zweites Mal schießen, wenn alle berechtigten Spieler einmal geschossen haben.",
+"s": "neu"
+},
+{
+"id": "n05",
+"r": 3,
+"q": "Der Trainer zeigt eine Auswechslung an. Der auszuwechselnde Spieler schlendert vom anderen Ende des Feldes heran und braucht deutlich mehr als zehn Sekunden. Wie verfährt der SR?",
+"a": "Der Spieler muss trotzdem raus. Der Einwechselspieler darf erst in der ersten Spielunterbrechung nach Ablauf einer Minute ab Spielfortsetzung hinein. Verwarnung nur bei übermäßiger Verzögerung",
+"e": "Neu seit 2026/27: Zehn-Sekunden-Regel bei Auswechslungen. Die Auswechslung kann nicht zurückgenommen oder geändert werden.",
+"s": "neu"
+},
+{
+"id": "n06",
+"r": 3,
+"q": "Ein verletzter Spieler wurde außerhalb des Spielfelds behandelt. Ohne Erlaubnis des SR läuft er zurück aufs Feld und fängt einen Pass ab, mit dem der Gegner einen vielversprechenden Konter starten wollte. Entscheidung?",
+"a": "Direkter Freistoß für den Gegner an der Stelle des Eingriffs, Gelb-Rot (GRK)",
+"e": "Zwei verwarnungswürdige Vergehen: unerlaubtes Betreten des Spielfelds und Unterbinden eines aussichtsreichen Angriffs. Daraus folgt Gelb-Rot.",
+"s": "neu"
+},
+{
+"id": "n07",
+"r": 9,
+"q": "Ein Auswechselspieler wärmt sich an der Seitenlinie auf. Der Ball rollt im laufenden Spiel auf ihn zu und ist noch knapp auf der Linie. Damit sein Team schnell einwerfen kann, stoppt er den Ball mit dem Fuß. Entscheidung?",
+"a": "Indirekter Freistoß für den Gegner, keine PS",
+"e": "Seit 2025/26: Berühren nicht spielberechtigte Personen ohne unsportliche Absicht den Ball, bevor er das Spielfeld verlässt, gibt es nur indirekten Freistoß.",
+"s": "neu"
+},
+{
+"id": "n08",
+"r": 3,
+"q": "Ein Schuss rollt Richtung leeres Tor. Der Co-Trainer der verteidigenden Mannschaft rennt aufs Feld und versucht, den Ball wegzuschlagen, streift ihn aber nur. Der Ball geht dennoch ins Tor. Entscheidung?",
+"a": "Tor, Anstoß, Feldverweis (RK) für den Co-Trainer",
+"e": "Geht der Ball trotz Eingriffs einer Person des verteidigenden Teams ins Tor, zählt der Treffer. Der Teamoffizielle wird wegen seines Eingriffs des Feldes verwiesen.",
+"s": "neu"
+},
+{
+"id": "n09",
+"r": 12,
+"q": "Ein Angreifer lupft den Ball aus kurzer Distanz in Richtung Torwinkel, der Torwart ist geschlagen. Ein Verteidiger springt hoch und lenkt den Ball absichtlich mit der Hand über die Latte. Entscheidung?",
+"a": "Strafstoß, Feldverweis (RK) für den Verteidiger",
+"e": "Verhindern eines Tores durch absichtliches Handspiel: keine Reduzierung der Strafe.",
+"s": "neu"
+},
+{
+"id": "n10",
+"r": 12,
+"q": "Bei einer Abwehraktion im Strafraum fällt ein Verteidiger nach hinten und stützt sich mit der Hand am Boden ab. Ein Schuss trifft genau diesen Stützarm, der Ball geht dadurch nicht ins Tor. Entscheidung?",
+"a": "Weiterspielen, keine PS",
+"e": "Ein Arm, der beim Fallen zum Abstützen zwischen Körper und Boden ist, wird nicht als strafbares Handspiel gewertet.",
+"s": "neu"
+},
+{
+"id": "n11",
+"r": 11,
+"q": "Ein Stürmer läuft hinter der Torlinie aus dem Spielfeld, um nicht im Abseits zu stehen. Kurz darauf spielt ein Verteidiger den Ball kontrolliert zu seinem Mitspieler. Der Stürmer kommt ohne Erlaubnis zurück aufs Feld und geht dazwischen, um den Ball zu erobern. Entscheidung?",
+"a": "Direkter Freistoß für die Verteidiger dort, wo der Stürmer den Ball spielt, Verwarnung (GK)",
+"e": "Unerlaubtes Wiederbetreten mit Eingriff ins Spiel. Ein Abseits liegt nach dem kontrollierten Spiel des Verteidigers nicht mehr vor.",
+"s": "neu"
+},
+{
+"id": "n12",
+"r": 14,
+"q": "Der Schütze eines Strafstoßes spielt den Ball kurz zur Seite nach vorne, damit ein Mitspieler einschießen kann. Dieser Mitspieler war vor der Ausführung bereits in den Teilkreis gelaufen und erzielt ein Tor. Entscheidung?",
+"a": "Indirekter Freistoß für die Verteidiger, keine PS",
+"e": "Ein Strafstoß darf nach vorne abgespielt werden. Bis zur Ausführung müssen aber alle Spieler außer Schütze und Torwart außerhalb von Strafraum und Teilkreis bleiben. Der zu früh eingelaufene Mitspieler greift ins Spiel ein, deshalb indirekter Freistoß.",
+"s": "neu"
+},
+{
+"id": "n13",
+"r": 13,
+"q": "Freistoß für die verteidigende Mannschaft im eigenen Torraum. Der Torwart tippt den Ball nur kurz an, er rollt einen halben Meter. Weil ein Stürmer heranstürmt und ins leere Tor schießen könnte, drischt der Torwart den Ball ein zweites Mal weg. Entscheidung?",
+"a": "Indirekter Freistoß für die Angreifer, Feldverweis (RK) für den Torwart",
+"e": "Zweite Berührung des Ausführenden vor Berührung durch einen anderen Spieler. Damit wird eine offensichtliche Torchance verhindert.",
+"s": "neu"
+},
+{
+"id": "n14",
+"r": 12,
+"q": "Ein Mittelfeldspieler wird an der Mittellinie taktisch am Arm gezogen, reißt sich aber los; der SR gibt Vorteil. Derselbe Gegenspieler holt ihn ein und bringt ihn kurz im Strafraum mit einem Versuch, den Ball zu spielen, zu Fall, als nur noch der Torwart vor ihm steht. Entscheidungen?",
+"a": "Strafstoß, eine Verwarnung (GK)",
+"e": "Für das taktische Foul gibt es nach gewährtem Vorteil keine Verwarnung. Die Notbremse im Strafraum mit Versuch, den Ball zu spielen, wird mit Gelb bestraft.",
+"s": "neu"
+},
+{
+"id": "n15",
+"r": 12,
+"q": "Ein Spielertrainer hat in der ersten Halbzeit als Teamoffizieller an der Bank Gelb wegen Reklamierens gesehen. In der 70. Minute wird er eingewechselt und begeht ein rücksichtsloses Foul. Entscheidung?",
+"a": "Direkter Freistoß, Gelb-Rot für den Spielertrainer",
+"e": "Verwarnungen einer Person werden im Spiel addiert, egal in welcher Funktion sie ausgesprochen wurden.",
+"s": "neu"
+},
+{
+"id": "n16",
+"r": 5,
+"q": "Der SR zeigt nach einem Zweikampf auf den Punkt. Der vermeintlich gefoulte Stürmer kommt zum SR und sagt ehrlich, dass er nicht berührt wurde. Der SR glaubt ihm und nimmt die Entscheidung zurück. Wie geht es weiter?",
+"a": "Schiedsrichterball für den Torwart im Strafraum, keine PS",
+"e": "Der SR darf seine Entscheidung vor der Spielfortsetzung korrigieren. Liegt kein Vergehen vor, folgt ein Schiedsrichterball; im Strafraum erhält ihn der Torwart.",
+"s": "neu"
+},
+{
+"id": "n17",
+"r": 11,
+"q": "Ein Distanzschuss prallt vom Schienbein eines Verteidigers, der den Ball nicht spielen wollte, zu einem Angreifer, der beim Schuss im Abseits stand. Dieser schießt ein. Entscheidung?",
+"a": "Indirekter Freistoß wegen Abseits, keine PS",
+"e": "Ein Abpraller oder eine Abwehraktion ist kein absichtliches Spielen des Verteidigers. Die Abseitsstellung bleibt strafbar.",
+"s": "neu"
+},
+{
+"id": "n18",
+"r": 11,
+"q": "Ein langer Pass zielt auf einen Stürmer im Abseits. Ein Verteidiger nimmt den Ball unbedrängt an, verstolpert ihn aber, und der Stürmer kommt an den Ball. Entscheidung?",
+"a": "Weiterspielen, keine PS",
+"e": "Spielt ein Verteidiger den Ball absichtlich, wird die vorherige Abseitsstellung aufgehoben, auch wenn ihm die Aktion misslingt.",
+"s": "neu"
+},
+{
+"id": "n19",
+"r": 9,
+"q": "Ein Pass der Gäste wird abgefälscht und trifft den SR. Dadurch kommt die Heimmannschaft in Ballbesitz. Entscheidung?",
+"a": "Spielunterbrechung, Schiedsrichterball für die Gäste an der Stelle, an der der SR getroffen wurde",
+"e": "Ballbesitzwechsel nach Berührung eines Spieloffiziellen: Schiedsrichterball für das Team, das den Ball sonst gehabt hätte, an der Stelle der Berührung (2026/27).",
+"s": "neu"
+},
+{
+"id": "n20",
+"r": 9,
+"q": "Der SR steht einem dribbelnden Spieler im Weg, beide prallen zusammen. Der Ball berührt den SR nicht, der Spieler verliert ihn aber an einen Gegner. Entscheidung?",
+"a": "Weiterspielen",
+"e": "Nur die Berührung des Balls durch einen Spieloffiziellen führt zum Schiedsrichterball.",
+"s": "neu"
+},
+{
+"id": "n21",
+"r": 8,
+"q": "Die Gäste hatten zum Spielbeginn Anstoß. Nach der Pause stoßen versehentlich wieder die Gäste an. Erst nach zwei Minuten fällt dem SR der Fehler auf. Was tut er?",
+"a": "Weiterspielen lassen, den Vorfall im Spielbericht vermerken",
+"e": "Eine bereits erfolgte Spielfortsetzung wird nicht zurückgenommen.",
+"s": "neu"
+},
+{
+"id": "n22",
+"r": 5,
+"q": "Kurz vor dem Abpfiff hebt der SRA die Fahne wegen einer Tätlichkeit eines Verteidigers im Strafraum. Der SR übersieht das und pfeift ab. Auf dem Weg in die Kabine, noch auf dem Spielfeld, informiert ihn der Assistent. Was ist zu tun?",
+"a": "Feldverweis (RK) für den Verteidiger und Strafstoß; das Spiel wird für die Ausführung verlängert",
+"e": "Der SR darf eine Entscheidung erst nicht mehr ändern, wenn das Spiel fortgesetzt wurde oder er nach dem Ende der Halbzeit das Spielfeld verlassen hat. Solange er noch auf dem Platz ist, kann er den Vorfall ahnden und den Strafstoß ausführen lassen (Regel 5).",
+"s": "neu"
+},
+{
+"id": "n23",
+"r": 12,
+"q": "Ein Stürmer läuft allein durch die Mitte und wird zwei Meter innerhalb des Strafraums am Trikot zurückgezogen, sodass er nicht mehr zum Abschluss kommt. Entscheidung?",
+"a": "Strafstoß, Feldverweis (RK)",
+"e": "Halten ist kein Versuch, den Ball zu spielen. Daher gibt es bei der Notbremse auch im Strafraum keine Reduzierung.",
+"s": "neu"
+},
+{
+"id": "n24",
+"r": 12,
+"q": "Bei laufendem Spiel geraten zwei Mitspieler derselben Mannschaft im eigenen Strafraum aneinander und schlagen sich. Entscheidung?",
+"a": "Strafstoß, Feldverweis (RK) für beide",
+"e": "Vergehen gegen einen Mitspieler werden wie Vergehen gegen einen Gegner mit direktem Freistoß bestraft, im eigenen Strafraum also mit Strafstoß. Tätlichkeit: Feldverweis.",
+"s": "neu"
+},
+{
+"id": "n25",
+"r": 11,
+"q": "Nach einem Torschuss steht ein Angreifer im Tornetz hinter dem Torwart im Abseits. Als der Ball kommt, läuft er direkt am Torwart vorbei zurück ins Feld; der Torwart lässt sich irritieren und lässt den Ball durch. Entscheidung?",
+"a": "Indirekter Freistoß wegen Abseits, keine PS",
+"e": "Ein Angreifer im Netz gilt als auf der Torlinie. Er beeinflusst den Torwart und ist damit strafbar im Abseits.",
+"s": "neu"
+},
+{
+"id": "n26",
+"r": 13,
+"q": "Direkter Freistoß für die Angreifer zentral vor dem Strafraum. Die Mauer steht aus drei Spielern. Nach dem Pfiff stellt sich ein Angreifer direkt neben die Mauer, nur einen halben Meter entfernt, dann wird der Ball direkt verwandelt. Entscheidung?",
+"a": "Kein Tor, indirekter Freistoß für die Verteidiger, keine PS",
+"e": "Angreifer müssen bei einer Mauer aus mindestens drei Spielern einen Meter Abstand halten.",
+"s": "neu"
+},
+{
+"id": "n27",
+"r": 15,
+"q": "Bei einem Einwurf stellt sich ein Verteidiger nur einen Meter vor den Einwerfer und fängt den Einwurf mit dem Kopf ab. Entscheidung?",
+"a": "Indirekter Freistoß für die einwerfende Mannschaft, Verwarnung (GK) für den Verteidiger",
+"e": "Gegner müssen beim Einwurf zwei Meter Abstand halten. Wurde der Einwurf ausgeführt, folgt indirekter Freistoß.",
+"s": "neu"
+},
+{
+"id": "n28",
+"r": 12,
+"q": "Nach einem Einwurf zu einem Verteidiger köpft dieser den Ball absichtlich zu seinem Torwart, der ihn mit den Händen aufnimmt. Entscheidung?",
+"a": "Weiterspielen, keine PS",
+"e": "Verboten ist nur das Aufnehmen nach absichtlichem Zuspiel mit dem Fuß oder direkt nach einem Einwurf eines Mitspielers.",
+"s": "neu"
+},
+{
+"id": "n29",
+"r": 12,
+"q": "Der Torwart und ein Verteidiger spielen sich vor dem Strafraum minutenlang ohne Druck den Ball mit dem Fuß zu. Muss der SR eingreifen?",
+"a": "Nein, keine Entscheidung",
+"e": "Zuspiele mit dem Fuß zwischen Spielern sind erlaubt, solange der Torwart den Ball nicht mit der Hand aufnimmt.",
+"s": "neu"
+},
+{
+"id": "n30",
+"r": 12,
+"q": "Nach seinem Tor zieht der Torschütze sein Trikot hoch, sodass sein Unterhemd zu sehen ist. Das Gesicht bleibt frei. Muss der SR eingreifen?",
+"a": "Nein, keine PS",
+"e": "Verwarnt wird nur, wer sich das Trikot über den Kopf zieht oder den Kopf damit bedeckt.",
+"s": "neu"
+}
+]</script>
+
 <section class="hist hide" id="hist">
   <div class="head">
     <h2 id="hTitle">Dein Fortschritt</h2>
@@ -397,7 +869,7 @@ async function wav(){const t=S.tab,n=curNorm(t),p=build(t,n,S.opts);const sr=110
  catch(e){note.textContent='Der Download wurde nicht gestartet. Öffne die App direkt auf claude.ai, um die Datei zu speichern.'}}
 
 /* ---------- Oberfläche ---------- */
-function tabs(){$('tabs').innerHTML=Object.entries(TESTS).map(([k,v])=>`<button role="tab" data-t="${k}" aria-selected="${S.tab===k}">${v.tab}</button>`).join('')+`<button role="tab" data-t="hist" aria-selected="${S.tab==='hist'}">Verlauf</button>`}
+function tabs(){$('tabs').innerHTML=Object.entries(TESTS).map(([k,v])=>`<button role="tab" data-t="${k}" aria-selected="${S.tab===k}">${v.tab}</button>`).join('')+`<button role="tab" data-t="regel" aria-selected="${S.tab==='regel'}">Regeltest</button>`+`<button role="tab" data-t="hist" aria-selected="${S.tab==='hist'}">Verlauf</button>`}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||R)return;S.tab=b.dataset.t;save();render()});
 function summary(t,n){if(t==='interval')return`${n.reps} × 75 m in ${de(n.run)} s · 25 m gehen in ${de(n.walk)} s · ${de(n.reps*100,0)} m`;
  if(t==='sprint')return`${n.reps} × 40 m in max. ${de(n.norm,2)} s · Start alle ${n.pause} s`;
@@ -445,11 +917,49 @@ function draw(){const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
   if(!small||i===0||i===CL.length-1)g+=`<text x="${x(i)}" y="${H-10}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".6">${esc(r.date.slice(8,10)+'.'+r.date.slice(5,7)+'.')}</text>`});
  svg.innerHTML=g}
 const ro=new ResizeObserver(draw);ro.observe(svg);
-$('bCsv').onclick=async()=>{const rows=[['Datum','Test','Norm','Ergebnis','Wert','Einheit','Bestanden','Notiz']].concat(S.results.map(r=>[r.date,TESTS[r.test]?.name,r.norm,r.txt,r.value,r.unit,r.pass?'ja':'nein',r.note]));
+$('bCsv').onclick=async()=>{const rows=[['Datum','Test','Norm','Ergebnis','Wert','Einheit','Bestanden','Notiz']].concat(S.results.map(r=>[r.date,(TESTS[r.test]?.name||'Regeltest'),r.norm,r.txt,r.value,r.unit,r.pass?'ja':'nein',r.note]));
  const csv=rows.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(';')).join('\n');try{await navigator.clipboard.writeText(csv);$('bCsv').textContent='Kopiert'}catch(e){$('bCsv').textContent='Kopieren nicht möglich'}setTimeout(()=>$('bCsv').textContent='Als CSV kopieren',2000)};
 
-function render(){tabs();const h=S.tab==='hist';$('stage').classList.toggle('hide',h);$('hist').classList.toggle('hide',!h);
- if(h){$('hTest').innerHTML=Object.entries(TESTS).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');const last=S.results[S.results.length-1];if(last)$('hTest').value=last.test;hist()}
+
+/* ---------- Regeltest ---------- */
+let FR=[];try{FR=JSON.parse($('fragen').textContent)}catch(e){}
+const RN={3:'Regel 3 · Spieler',5:'Regel 5 · Schiedsrichter',8:'Regel 8 · Spielbeginn und -fortsetzung',9:'Regel 9 · Ball im und aus dem Spiel',10:'Regel 10 · Elfmeterschießen',11:'Regel 11 · Abseits',12:'Regel 12 · Fouls und Fehlverhalten',13:'Regel 13 · Freistöße',14:'Regel 14 · Strafstoß',15:'Regel 15 · Einwurf',16:'Regel 16 · Abstoß'};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let RT={mode:'ueben',filt:'all',deck:[],i:0,show:false,ex:null};
+S.known=S.known||{};
+function rtRender(){$('rMode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===RT.mode));
+ const k=Object.values(S.known).filter(v=>v===1).length;$('rInfo').textContent=`${FR.length} Fragen im Katalog · ${k} als gewusst markiert · Regelstand 2026/27${FR.some(f=>f.p)?'. Lösungen mit Hinweis „noch prüfen“ sind Entwürfe.':''}`;
+ RT.mode==='ueben'?uben():pruef()}
+$('rMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;RT.mode=b.dataset.m;RT.ex=null;RT.deck=[];rtRender()});
+function ansHtml(f){return `<div class="qans"><b>${esc(f.a)}</b><p>${esc(f.e||'')}</p>${f.p?'<span class="flag">Lösung noch prüfen (Entwurf)</span>':''}</div>`}
+function uben(){const rs=[...new Set(FR.map(f=>f.r))].sort((a,b)=>a-b);
+ if(!RT.deck.length){const pool=FR.filter(f=>RT.filt==='all'||String(f.r)===RT.filt);RT.deck=shuffle(pool).sort((a,b)=>(S.known[a.id]===1)-(S.known[b.id]===1));RT.i=0;RT.show=false}
+ const f=RT.deck[RT.i];
+ $('rBody').innerHTML=`<div class="row" style="margin:0 0 12px"><select id="rFilt" aria-label="Regel filtern" style="width:auto"><option value="all">Alle Regeln</option>${rs.map(r=>`<option value="${r}"${String(r)===RT.filt?' selected':''}>${esc(RN[r]||'Regel '+r)}</option>`).join('')}</select></div>`+
+ (f?`<div class="qcard"><div class="qmeta"><span>Nr. ${FR.indexOf(f)+1} · ${esc(RN[f.r]||'Regel '+f.r)}</span><span>Frage ${RT.i+1} von ${RT.deck.length}</span></div><p class="qtext">${esc(f.q)}</p>${RT.show?ansHtml(f):''}
+  <div class="ctl">${RT.show?`<button class="go" id="qYes">Gewusst</button><button class="st" id="qNo">Nicht gewusst</button>`:`<button class="go" id="qShow">Lösung zeigen</button><button class="ps" id="qSkip">Überspringen</button>`}</div></div>`:'<p>Keine Fragen in dieser Auswahl.</p>');
+ $('rFilt').onchange=e=>{RT.filt=e.target.value;RT.deck=[];uben()};
+ const next=()=>{RT.i++;RT.show=false;if(RT.i>=RT.deck.length)RT.deck=[];uben()};
+ if($('qShow')){$('qShow').onclick=()=>{RT.show=true;uben()};$('qSkip').onclick=next}
+ if($('qYes')){$('qYes').onclick=()=>{S.known[f.id]=1;save();next()};$('qNo').onclick=()=>{S.known[f.id]=0;save();next()}}}
+function pruef(){const B=$('rBody');
+ if(!RT.ex){B.innerHTML=`<div class="qcard"><p class="qtext">15 zufällige Fragen wie beim Regeltest im Muldental: je 2 Punkte, bestanden ab 25 von 30 Punkten. Schreib deine Antwort (Entscheidung, Spielfortsetzung, persönliche Strafe) auf, am Ende vergleichst du mit der Musterlösung und bewertest dich selbst.</p><div class="ctl"><button class="go" id="exGo">Prüfung starten</button></div></div>`;
+  $('exGo').onclick=()=>{RT.ex={qs:shuffle(FR).slice(0,15),ans:[],pts:[],i:0,done:false};pruef()};return}
+ const X=RT.ex;
+ if(!X.done){const f=X.qs[X.i];B.innerHTML=`<div class="qcard"><div class="qmeta"><span>Prüfung · Nr. ${FR.indexOf(f)+1}</span><span>Frage ${X.i+1} von ${X.qs.length}</span></div><p class="qtext">${esc(f.q)}</p>
+  <label for="exA" class="hide">Deine Antwort</label><textarea id="exA" placeholder="Entscheidung, Spielfortsetzung, persönliche Strafe">${esc(X.ans[X.i]||'')}</textarea>
+  <div class="ctl">${X.i>0?'<button class="ps" id="exB">Zurück</button>':''}<button class="go" id="exN">${X.i<X.qs.length-1?'Weiter':'Abgeben'}</button></div></div>`;
+  const keep=()=>X.ans[X.i]=$('exA').value.slice(0,500);
+  if($('exB'))$('exB').onclick=()=>{keep();X.i--;pruef()};$('exN').onclick=()=>{keep();if(X.i<X.qs.length-1)X.i++;else X.done=true;pruef()};$('exA').focus();return}
+ const sum=X.pts.reduce((a,b)=>a+(b||0),0),open=X.qs.length-X.pts.filter(v=>v!=null).length;
+ B.innerHTML=`<div class="rv">${X.qs.map((f,i)=>`<div class="it"><p><b>${i+1}.</b> <span class="own">(Nr. ${FR.indexOf(f)+1})</span> ${esc(f.q)}</p><p class="own">Deine Antwort: ${esc(X.ans[i]||'–')}</p><p class="sol">Musterlösung: ${esc(f.a)}</p><p class="own">${esc(f.e||'')}${f.p?' (Lösung noch prüfen)':''}</p>
+  <div class="pts" data-i="${i}">${[0,1,2].map(p=>`<button type="button" data-p="${p}" aria-pressed="${X.pts[i]===p}">${p}</button>`).join('')}</div></div>`).join('')}</div>
+  <div class="total"><span class="cond">${sum} / 30 Punkte${open?` · noch ${open} offen`:''}</span><span class="${sum>=25?'ok':'no'}">${sum>=25?'bestanden':'nicht bestanden'}</span><button class="go" id="exS"${open?' disabled':''}>Ergebnis speichern</button><button class="ps" id="exR">Neue Prüfung</button></div>`;
+ B.querySelectorAll('.pts').forEach(d=>d.onclick=e=>{const b=e.target.closest('button');if(!b)return;X.pts[+d.dataset.i]=+b.dataset.p;const y=scrollY;pruef();scrollTo(0,y)});
+ $('exR').onclick=()=>{RT.ex=null;pruef()};
+ $('exS').onclick=()=>{S.results.push({id:Date.now().toString(36),date:today(),test:'regel',norm:'Regeltest FV MLL · 15 Fragen',note:'',value:sum,unit:'Punkte',target:25,txt:`${sum} von 30 Punkten`,pass:sum>=25});save();RT.ex=null;S.tab='hist';render();$('hTest').value='regel';hist()}}
+function render(){tabs();const h=S.tab==='hist',rg=S.tab==='regel';$('stage').classList.toggle('hide',h||rg);$('hist').classList.toggle('hide',!h);$('regel').classList.toggle('hide',!rg);if(rg){rtRender();return}
+ if(h){$('hTest').innerHTML=Object.entries(TESTS).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('')+'<option value="regel">Regeltest</option>';const last=S.results[S.results.length-1];if(last)$('hTest').value=last.test;hist()}
  else{side();idle()}}
 render();
 
