@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lauftest-Trainer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0c0a">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lauftest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: knapp, sportlich, wie eine Ansage am Platz.
+   IDEA: die Anzeigetafel im Stadion bzw. die Schiri-Stoppuhr.
+   PICTURE: die schwarze Tafel mit riesiger Countdown-Zahl und Phase (LAUFEN/GEHEN).
+   COLOUR and TYPE: Karten-Gelb, Karten-Rot, Rasengrün für bestanden; Barlow Condensed auf der Tafel, Barlow im Text.
+   LAYOUT: Testauswahl oben, Tafel als Bühne, Einstellungen daneben bzw. darunter, Verlauf als eigener Reiter. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f3ef,#0f100e);--card:light-dark(#ffffff,#1a1b18);--ink:light-dark(#141511,#ecebe4);--mute:light-dark(#5c5d55,#a4a399);--line:light-dark(#dcdbd2,#30312c);--y:#ffd21f;--r:#e0262b;--g:light-dark(#17803d,#3ec46d);--board:#0b0c0a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 18px;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+input,select{background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px;font-size:16px;width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{padding:22px max(5vw,16px) 0;max-width:1240px;margin:auto}
+.top h1{font-size:clamp(32px,5vw,46px)}
+.top p{margin:4px 0 0;color:var(--mute)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:16px max(5vw,16px) 4px;max-width:1240px;margin:auto;scrollbar-width:thin}
+.tabs button{flex:none;background:var(--card);border:1px solid var(--line);font-family:"Barlow Condensed";font-size:19px;letter-spacing:.01em}
+.tabs button[aria-selected=true]{background:var(--board);color:var(--y);border-color:var(--board)}
+</style>
+<header class="top">
+  <h1>Lauftest-Trainer für Schiedsrichter</h1>
+  <p>Cooper, FIFA-Intervall und Sprints, Single-Double-Single und Futsal-ARIET, mit Signaltönen, Normen und Verlauf.</p>
+</header>
+<nav class="tabs" id="tabs" role="tablist"></nav>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;padding:12px max(5vw,16px) 40px;max-width:1240px;margin:auto;align-items:start}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+.board{background:var(--board);color:#f4f2e8;border-radius:18px;padding:clamp(18px,3vw,30px);box-shadow:0 18px 40px -20px #000a,inset 0 1px 0 #ffffff14;position:relative;overflow:hidden}
+.board::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 60% at 50% 0%,#ffffff10,transparent 60%);pointer-events:none}
+.ph{font-family:"Barlow Condensed";font-weight:700;font-size:clamp(28px,5vw,44px);letter-spacing:.02em;color:var(--y);min-height:1.1em}
+.ph.walk{color:#9fe0b4}.ph.rest{color:#cfcfc6}.ph.prep{color:#ffb4b4}.ph.done{color:var(--y)}
+.big{font-family:"Barlow Condensed";font-weight:700;font-size:clamp(96px,19vw,200px);line-height:.92;font-variant-numeric:tabular-nums;margin:6px 0 8px;white-space:nowrap}
+.sub{font-size:clamp(17px,2.2vw,22px);color:#e6e4d8;min-height:1.5em}
+.bar{height:10px;background:#ffffff1c;border-radius:6px;margin:18px 0 10px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--y);border-radius:6px}
+.meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#b9b8ad;font-size:15px}
+.meta b{color:#f4f2e8;font-variant-numeric:tabular-nums}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.ctl button{font-size:18px}
+.go{background:var(--y);color:#111;min-width:150px}
+.ps{background:#2c2d28;color:#f4f2e8}
+.st{background:var(--r);color:#fff}
+.lap{background:#f4f2e8;color:#111}
+.hide{display:none!important}
+.res{margin-top:6px}
+.res h2{font-size:30px;color:var(--y);margin-bottom:10px}
+.res .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.res label{display:block;font-size:14px;color:#c9c8bd}
+.res input,.res select{background:#1b1c19;border-color:#3a3b35;color:#f4f2e8}
+.verdict{font-family:"Barlow Condensed";font-size:26px;margin:14px 0 0}
+.verdict.ok{color:#6fe39a}.verdict.no{color:#ff8a8d}
+</style>
+<main class="stage" id="stage">
+  <section class="board" aria-live="polite">
+    <div id="live">
+      <div class="ph" id="ph">Bereit</div>
+      <div class="big" id="big">00:00</div>
+      <div class="sub" id="sub"></div>
+      <div class="bar"><i id="prog"></i></div>
+      <div class="meta"><span>Zeit <b id="el">00:00</b></span><span id="nx"></span></div>
+      <div class="ctl">
+        <button class="go" id="bStart">Start</button>
+        <button class="ps hide" id="bPause">Pause</button>
+        <button class="lap hide" id="bLap">+1 Runde</button>
+        <button class="st hide" id="bStop">Stopp &amp; auswerten</button>
+      </div>
+    </div>
+    <form class="res hide" id="res"></form>
+  </section>
+
+<style>
+.side{display:grid;gap:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.panel h2{font-size:24px;margin-bottom:10px}
+.panel label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+.sum{font-size:15px;color:var(--mute);margin-top:8px}
+.chk{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:15px}
+.chk input{width:22px;min-height:22px;accent-color:var(--board)}
+details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.ed{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:4px 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.row button{background:var(--bg);border:1px solid var(--line)}
+.row button.pri{background:var(--board);color:var(--y);border-color:var(--board)}
+.how{font-size:15px}.how svg{display:block;width:100%;height:auto;margin:0 0 14px;background:light-dark(#f3f3ef,#121310);border-radius:10px}.how h3{font-family:'Barlow Condensed';font-size:20px;margin:0 0 8px}.how p{margin:0 0 8px}.how ol{margin:0;padding-left:20px}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+</style>
+  <aside class="side" id="side">
+    <div class="panel">
+      <h2 id="tTitle">Test</h2>
+      <label for="norm">Norm</label>
+      <select id="norm"></select>
+      <div class="sum" id="sum"></div>
+      <div class="note" id="nnote"></div>
+      <label class="chk"><input type="checkbox" id="oVoice"> Sprachansagen (nur live in der App)</label>
+      <label class="chk"><input type="checkbox" id="oSplit"> Zwischentöne (Hälfte der Laufstrecke, Hütchen, Wendepunkte)</label>
+      <div id="trackBox"><label for="oTrack">Rundenlänge für den Rundenzähler (m)</label><input id="oTrack" type="number" inputmode="numeric" min="50" step="10"></div>
+      <details id="edBox">
+        <summary>Norm bearbeiten oder eigene Norm anlegen</summary>
+        <label for="eLabel">Bezeichnung</label><input id="eLabel">
+        <div class="ed" id="eFields"></div>
+        <div class="row">
+          <button type="button" class="pri" id="eApply">Änderungen übernehmen</button>
+          <button type="button" id="eNew">Als neue Norm speichern</button>
+          <button type="button" id="eDel">Löschen / zurücksetzen</button>
+        </div>
+      </details>
+      <div class="row">
+        <button type="button" id="bWav">Audiodatei (.wav) erzeugen</button>
+      </div>
+      <div class="note" id="wavNote">Die Audiodatei enthält alle Signaltöne (ohne Sprache) und läuft in jedem Player, auch bei gesperrtem Bildschirm.</div>
+    </div>
+    <div class="panel how" id="how"></div>
+  </aside>
+</main>
+
+<style>
+.hist{padding:12px max(5vw,16px) 48px;max-width:1240px;margin:auto}
+.hist .head{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:14px}
+.hist h2{font-size:clamp(30px,4vw,40px)}
+.hist .head select{width:auto;min-width:220px}
+.fig{position:relative;min-height:300px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.empty{padding:28px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;margin-top:16px;background:var(--card);border-radius:14px;overflow:hidden}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ok{color:var(--g);font-weight:600}.no{color:var(--r);font-weight:600}
+td button{min-height:36px;padding:0 10px;background:transparent;border:1px solid var(--line)}
+.sync{font-size:13px;color:var(--mute);margin-top:10px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.5em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<section class="hist hide" id="hist">
+  <div class="head">
+    <h2 id="hTitle">Dein Fortschritt</h2>
+    <div class="row" style="margin:0">
+      <select id="hTest" aria-label="Test für den Verlauf"></select>
+      <button type="button" id="bCsv">Als CSV kopieren</button>
+    </div>
+  </div>
+  <div class="fig" id="fig"><svg id="chart" role="img" aria-label="Verlauf der Ergebnisse"></svg></div>
+  <table class="stack"><thead><tr><th>Datum</th><th>Norm</th><th>Ergebnis</th><th>Bewertung</th><th>Notiz</th><th></th></tr></thead><tbody id="hBody"></tbody></table>
+  <div class="sync" id="sync">Ergebnisse werden auf diesem Gerät gespeichert.</div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const de=(n,d=1)=>Number(n).toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:0});
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+/* ---------- Tests und Normen ---------- */
+const TESTS={
+ cooper:{name:'Cooper-Test',tab:'Cooper'},
+ interval:{name:'FIFA-Intervalltest (Helsen)',tab:'FIFA-Intervall'},
+ sprint:{name:'FIFA-Sprints 6 × 40 m',tab:'FIFA-Sprints'},
+ sds:{name:'Single-Double-Single',tab:'SDS-Test'},
+ ariet:{name:'Futsal-Levellauf (ARIET)',tab:'Futsal-Level'}
+};
+const SDSBASE={sets:3,reps:5,a:12,b:16,rest:6,repRest:24,setRest:60,miss:0};
+const DEF={
+ interval:[
+  {id:'sfv-m',label:'SFV Sachsenliga/-klasse · Männer unter 35',reps:40,run:15,walk:20},
+  {id:'sfv-m35',label:'SFV · Männer ab 35',reps:40,run:18,walk:20},
+  {id:'sfv-w',label:'SFV · Schiedsrichterinnen (Herren-Spielklassen)',reps:40,run:17,walk:24},
+  {id:'sfv-wf',label:'SFV · SRinnen nur Sachsenliga Frauen (30 Läufe)',reps:30,run:17,walk:24,note:'Gilt für Schiedsrichterinnen, die in der Sachsenliga Frauen eingestuft sind und nicht im Landesbereich der Männer pfeifen.'},
+  {id:'mll-kol',label:'FV MLL · Kreisoberliga & Förderkader',reps:40,run:20,walk:20,note:'Quali-RL FV Muldental/Leipziger Land 2025/26: 20 s Lauf, 20 s Gehen, altersunabhängig.'},
+  {id:'fifa-m',label:'FIFA international · Männer',reps:40,run:15,walk:18},
+  {id:'fifa-w',label:'FIFA international · Frauen',reps:40,run:17,walk:20}],
+ sprint:[
+  {id:'mll-m',label:'FV MLL · KOL & Förderkader · Männer unter 35',reps:6,norm:6.5,pause:90},
+  {id:'mll-m35',label:'FV MLL · KOL & Förderkader · Männer ab 35 und SRinnen',reps:6,norm:7.0,pause:90},
+  {id:'sfv-m',label:'SFV · Männer unter 35',reps:6,norm:6.2,pause:90},
+  {id:'sfv-m35',label:'SFV · Männer ab 35',reps:6,norm:6.5,pause:90},
+  {id:'sfv-w',label:'SFV · Schiedsrichterinnen',reps:6,norm:6.8,pause:90},
+  {id:'fifa',label:'FIFA-Protokoll · 60 s Erholung',reps:6,norm:6.0,pause:60}],
+ cooper:[
+  {id:'mll-m35',label:'FV MLL · Kreisliga A · Männer unter 35',dist:2400,min:12},
+  {id:'mll-w35',label:'FV MLL · Kreisliga A · Frauen unter 35',dist:2000,min:12},
+  {id:'mll-m55',label:'FV MLL · Kreisliga A · Männer unter 55',dist:2000,min:12},
+  {id:'mll-w55',label:'FV MLL · Kreisliga A · Frauen unter 55',dist:1600,min:12},
+  {id:'mll-m99',label:'FV MLL · Kreisliga A · Männer ab 55',dist:1600,min:12},
+  {id:'mll-w99',label:'FV MLL · Kreisliga A · Frauen ab 55',dist:1200,min:12},
+  {id:'z3000',label:'Trainingsziel 3.000 m (TFV-Förderempfehlung)',dist:3000,min:12}],
+ sds:[
+  {id:'uefa-m',label:'UEFA-Protokoll · Männer (60 m / 72 m)',...SDSBASE,dS:60,dD:72,warm:0},
+  {id:'uefa-w',label:'UEFA-Protokoll · Frauen (51 m / 60 m)',...SDSBASE,dS:51,dD:60,warm:0},
+  {id:'warm-m',label:'Ältere Version mit Einlauf-Serie · Männer',...SDSBASE,dS:60,dD:72,warm:1}],
+ ariet:[
+  {id:'m1',label:'FIFA Futsal · Männer international / Kat. 1',target:'15.5-3'},
+  {id:'m2',label:'FIFA Futsal · Männer untere Kategorien',target:'15-3'},
+  {id:'w1',label:'FIFA Futsal · Frauen international / Kat. 1',target:'14-8'},
+  {id:'w2',label:'FIFA Futsal · Frauen untere Kategorien',target:'14-3'}]
+};
+const FIELDS={
+ interval:[['reps','Läufe',1],['run','Laufzeit 75 m (s)',.1],['walk','Gehzeit 25 m (s)',.1]],
+ sprint:[['reps','Sprints',1],['norm','Norm 40 m (s)',.01],['pause','Abstand der Starts (s)',1]],
+ cooper:[['dist','Ziel (m)',10],['min','Dauer (min)',1]],
+ sds:[['sets','Serien',1],['reps','Wdh. je Serie',1],['a','Single (s)',.1],['b','Double (s)',.1],['rest','Pause zw. Läufen (s)',1],['repRest','Pause nach Wdh. (s)',1],['setRest','Extra zw. Serien (s)',1],['dS','Strecke Single (m)',1],['dD','Strecke Double (m)',1],['miss','Erlaubte Fehlläufe',1],['warm','Einlauf-Serie (0/1)',1]],
+ ariet:[['target','Ziel (Level-Shuttle, z. B. 15-3)','t']]
+};
+const TX='font-family="Barlow,sans-serif" fill="currentColor"';
+const cone=(x,y,l,dy=-12)=>`<path d="M${x-6},${y+6} L${x},${y-7} L${x+6},${y+6}Z" fill="#f07c1b" stroke="#7a3a06" stroke-width="1"/>`+(l?`<text x="${x}" y="${y+dy}" text-anchor="middle" font-size="13" font-weight="600" ${TX}>${l}</text>`:'');
+const OV='M110,170 H250 A70,70 0 0 0 250,30 H110 A70,70 0 0 0 110,170';
+const ARR='<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10Z" fill="currentColor"/></marker><marker id="ay" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10Z" fill="#d9a800"/></marker></defs>';
+const FIG={
+ cooper:`<h3>Aufbau</h3><svg viewBox="0 0 360 200" role="img" aria-label="400-Meter-Bahn mit Start und Ziel">${ARR}<path d="${OV}" fill="none" stroke="#c8c6ba" stroke-width="18"/><path d="${OV}" fill="none" stroke="#d9a800" stroke-width="2" stroke-dasharray="1 9" pathLength="400"/>
+  <path d="M150,150 H215" stroke="currentColor" stroke-width="2" marker-end="url(#ah)"/><line x1="110" y1="158" x2="110" y2="182" stroke="#e0262b" stroke-width="4"/><text x="110" y="198" text-anchor="middle" font-size="12" ${TX}>Start / Ziel</text>
+  <text x="180" y="96" text-anchor="middle" font-size="16" font-weight="600" ${TX}>400-m-Bahn</text><text x="180" y="116" text-anchor="middle" font-size="13" ${TX}>1 Runde = 400 m · Markierung alle 40 m</text></svg>`,
+ interval:`<h3>Aufbau</h3><svg viewBox="0 0 360 218" role="img" aria-label="400-Meter-Bahn mit vier Laufzonen à 75 Meter und vier Gehzonen à 25 Meter">${ARR}<path d="${OV}" fill="none" stroke="#9aa39b" stroke-width="18"/><path d="${OV}" fill="none" stroke="#ffd21f" stroke-width="18" pathLength="400" stroke-dasharray="75 25"/>
+  ${cone(110,170)}${cone(250,170,'')}<line x1="110" y1="158" x2="110" y2="182" stroke="#e0262b" stroke-width="4"/><text x="110" y="200" text-anchor="middle" font-size="12" ${TX}>Start</text>
+  <path d="M140,150 H205" stroke="currentColor" stroke-width="2" marker-end="url(#ah)"/>
+  <text x="180" y="84" text-anchor="middle" font-size="15" font-weight="600" ${TX}>4 Intervalle = 1 Runde</text><text x="180" y="103" text-anchor="middle" font-size="13" ${TX}>40 Läufe = 10 Runden = 4.000 m</text>
+  <rect x="70" y="206" width="14" height="10" fill="#ffd21f"/><text x="90" y="215" font-size="12" ${TX}>Laufen 75 m</text><rect x="190" y="206" width="14" height="10" fill="#9aa39b"/><text x="210" y="215" font-size="12" ${TX}>Gehen 25 m</text></svg>
+  <p>Hütchen an jedem Zonenwechsel. Auf Kunstrasen geht es genauso: 75 m Laufgasse, am Ende 25 m Gehzone, dann wieder zurück.</p>`,
+ sprint:`<h3>Aufbau</h3><svg viewBox="0 0 360 170" role="img" aria-label="Sprintstrecke 40 Meter mit Anlaufzone">${ARR}<rect x="20" y="58" width="40" height="24" fill="#c8c6ba" opacity=".6"/><line x1="60" y1="70" x2="320" y2="70" stroke="#ffd21f" stroke-width="10"/>
+  ${cone(60,70,'Start')}${cone(320,70,'Ziel')}<text x="40" y="100" text-anchor="middle" font-size="12" ${TX}>Anlauf</text><text x="190" y="50" text-anchor="middle" font-size="15" font-weight="600" ${TX}>40 m</text>
+  <circle cx="320" cy="104" r="7" fill="none" stroke="currentColor" stroke-width="2"/><text x="300" y="108" text-anchor="end" font-size="12" ${TX}>Zeitnahme am Ziel</text>
+  <path d="M315,120 C250,140 130,140 66,120" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#ah)"/><text x="190" y="162" text-anchor="middle" font-size="12" ${TX}>zurückgehen · max. 90 s bis zum nächsten Start</text></svg>
+  <p>Fliegender Start: Du läufst aus der Anlaufzone an, die Zeit startet an der Startlinie.</p>`,
+ sds:`<h3>Aufbau</h3><svg viewBox="0 0 360 190" role="img" aria-label="Hütchen A bis D im Abstand von 20 Metern, Wendestange P 36 Meter vor D">${ARR}<line x1="30" y1="120" x2="330" y2="120" stroke="#c8c6ba" stroke-width="3"/>
+  ${cone(30,120,'A',28)}${cone(130,120,'B',28)}${cone(230,120,'C',28)}${cone(330,120,'D',28)}
+  <text x="80" y="142" text-anchor="middle" font-size="12" ${TX}>20 m</text><text x="180" y="142" text-anchor="middle" font-size="12" ${TX}>20 m</text><text x="280" y="142" text-anchor="middle" font-size="12" ${TX}>20 m</text>
+  <line x1="150" y1="70" x2="150" y2="96" stroke="#e0262b" stroke-width="4"/><circle cx="150" cy="68" r="4" fill="#e0262b"/><text x="150" y="60" text-anchor="middle" font-size="13" font-weight="600" ${TX}>P</text>
+  <line x1="140" y1="96" x2="140" y2="118" stroke="currentColor" stroke-dasharray="3 3"/><text x="135" y="111" text-anchor="end" font-size="11" ${TX}>4 m</text>
+  <path d="M30,170 H326" stroke="#d9a800" stroke-width="3" marker-end="url(#ay)"/><text x="40" y="186" font-size="12" ${TX}>1 · Single A → D (60 m)</text>
+  <path d="M326,108 C300,60 200,40 156,78" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#ah)"/><text x="250" y="36" text-anchor="middle" font-size="12" ${TX}>2 · Double D → P → D (2 × 36 m)</text>
+  <text x="330" y="186" text-anchor="end" font-size="12" ${TX}>3 · Single D → A</text></svg>`,
+ ariet:`<h3>Aufbau</h3><svg viewBox="0 0 360 230" role="img" aria-label="ARIET-Aufbau mit Linien A, B, C und D">${ARR}<line x1="40" y1="180" x2="300" y2="180" stroke="#c8c6ba" stroke-width="3"/>
+  ${cone(110,180,'')}${cone(110,205,'')}${cone(110,40,'')}${cone(225,180,'')}
+  <text x="92" y="184" text-anchor="end" font-size="13" font-weight="600" ${TX}>B Start</text><text x="92" y="209" text-anchor="end" font-size="13" font-weight="600" ${TX}>A</text><text x="92" y="44" text-anchor="end" font-size="13" font-weight="600" ${TX}>D</text><text x="225" y="168" text-anchor="middle" font-size="13" font-weight="600" ${TX}>C</text>
+  <path d="M118,170 V50" stroke="#d9a800" stroke-width="3" marker-end="url(#ay)" marker-start="url(#ay)"/><text x="128" y="112" font-size="12" ${TX}>vorwärts 20 m hin und zurück</text>
+  <path d="M120,192 H216" stroke="currentColor" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ah)" marker-start="url(#ah)"/><text x="232" y="196" font-size="12" ${TX}>seitwärts 12,5 m</text>
+  <text x="128" y="224" font-size="12" ${TX}>A: 2,5 m hinter B, 5 s Erholung</text></svg>`
+};
+const HOW={
+ cooper:'<p><b>Ablauf:</b> 12 Minuten so weit wie möglich laufen, meist auf der 400-m-Bahn.</p><ol><li>Startsignal: langer Ton.</li><li>Jede Minute ein kurzer Ton, die Restzeit wird angesagt.</li><li>Letzte 3 Sekunden: Countdown, dann Schlusssignal.</li></ol><p style="margin-top:8px">Tippe nach jeder Runde auf „+1 Runde“, dann steht die Strecke am Ende schon im Ergebnis.</p>',
+ interval:'<p><b>Ablauf:</b> 75 m laufen, 25 m gehen, im Wechsel. Auf der Bahn sind 4 Intervalle eine Runde.</p><ol><li>Langer Ton: Laufen.</li><li>Doppelton: Du musst in der Gehzone sein, jetzt gehen.</li><li>Hoher Pieps (optional): Hälfte der Laufzeit, du solltest jetzt bei 37,5 m sein.</li><li>3 kurze Töne: gleich geht der nächste Lauf los.</li></ol><p style="margin-top:8px">SFV: Einmal die Norm zu verfehlen ist erlaubt. Start jeweils aus dem Stand.</p>',
+ sprint:'<p><b>Ablauf:</b> 40-m-Sprints mit fliegendem Start, dazwischen zurückgehen.</p><ol><li>Langer Ton: Sprint.</li><li>Die Tafel zeigt die Norm, danach läuft die Gehpause bis zum nächsten Start.</li><li>10 s vorher Ansage, dann 3-2-1.</li></ol><p style="margin-top:8px">SFV: Bei einem Fehlversuch ist sofort ein siebter Lauf möglich. Die Zeit stoppt dein Partner, sie wird im Ergebnis eingetragen.</p>',
+ sds:'<p><b>Aufbau:</b> Hütchen A–B–C–D auf einer Linie im Abstand von 20 m (Frauen 17 m). Die Wendestange P steht 36 m vor D (Frauen 30 m), 4 m seitlich versetzt. Gleiche das am besten mit eurer Vorgabe ab.</p><ol><li>Single: A → D (60 m).</li><li>6 s Pause, dann Double: D → Stange → D (2 × 36 m).</li><li>6 s Pause, dann Single: D → A.</li><li>24 s Pause bis zur nächsten Wiederholung, 3 Serien à 5.</li></ol><p style="margin-top:8px">Mit Zwischentönen hörst du an jedem Hütchen bzw. an der Wende einen hohen Pieps, das hilft beim Tempo.</p>',
+ ariet:'<p><b>Aufbau:</b> Linie B ist der Start, A 2,5 m dahinter (Erholung), D 20 m vor B, C 12,5 m seitlich.</p><ol><li>Abwechselnd ein Shuttle vorwärts (B–D–B) und seitwärts (B–C–B).</li><li>Hoher Pieps zur Wende, Doppelton bei Ankunft an B.</li><li>5 s aktive Erholung: zu A und zurück.</li><li>Das Tempo steigt mit jedem Level; neues Level = Dreiklang.</li></ol><p style="margin-top:8px">Am Ende „Stopp & auswerten“ drücken, das erreichte Level wird übernommen.</p>'
+};
+
+/* ARIET-Levels (Yo-Yo IE2): Level, Anzahl Shuttles; Tempo = 7,5 + Level/2 km/h */
+const ALV=[[8,2],[10,2],[12,2],[13,8],[13.5,8],[14,8],[14.5,3],[15,3],[15.5,6],[16,6],[16.5,6],[17,6],[17.5,6],[18,6],[18.5,6],[19,6],[19.5,6],[20,6],[20.5,6],[21,6]];
+const SH=[];{let cum=0,k=0;for(const[l,n]of ALV)for(let i=1;i<=n;i++){k++;const fw=k%2===1;cum+=fw?40:25;SH.push({k,l,i,fw,v:7.5+l/2,cum,tag:de(l,1)+'-'+i})}}
+const shByTag=t=>SH.find(s=>s.tag===String(t).trim().replace('.',','))||SH.find(s=>(s.l+'-'+s.i)===String(t).trim());
+
+/* ---------- Zustand ---------- */
+let S={ov:{},custom:{},results:[],sel:{},opts:{voice:true,split:true,track:400},tab:'interval',upd:0};
+try{const j=JSON.parse(localStorage.getItem('lauftest')||'null');if(j)S={...S,...j}}catch(e){}
+let db=null,uid=null,writing=false,pending=false;
+function save(){S.upd=Date.now();try{localStorage.setItem('lauftest',JSON.stringify(S))}catch(e){}pushDb()}
+async function pushDb(){if(!db||!uid)return;if(writing){pending=true;return}writing=true;
+ try{await db.doc('data/users/'+uid+'/state').set({json:JSON.stringify(S),upd:S.upd});$('sync').textContent='Ergebnisse sind in deinem Konto gespeichert und auf allen Geräten verfügbar.'}
+ catch(e){$('sync').textContent='Speichern im Konto gerade nicht möglich, die Daten bleiben in diesem Browser.'}
+ writing=false;if(pending){pending=false;pushDb()}}
+const norms=t=>DEF[t].map(n=>({...n,...(S.ov[t+':'+n.id]||{}),pre:1})).concat((S.custom[t]||[]).map(n=>({...n,pre:0})));
+const curNorm=t=>{const l=norms(t);return l.find(n=>n.id===S.sel[t])||l[0]};
+
+/* ---------- Ablauf (Timeline) ---------- */
+const PREP=10;
+function build(t,n,o){const seg=[],ev=[];let T=0;
+ const add=(kind,dur,title,sub,info={})=>{seg.push({kind,t0:T,dur,title,sub,...info});T+=dur};
+ const e=(at,type,say)=>ev.push({t:at,type,say});
+ const pips=(end,from=3)=>{for(let i=from;i>=1;i--)e(end-i,'warn')};
+ add('prep',PREP,'Bereit machen','Start in 10 Sekunden');e(0,'none','Achtung, Start in 10 Sekunden');pips(PREP);
+ if(t==='interval'){for(let i=1;i<=n.reps;i++){e(T,'go');if(o.split)e(T+n.run/2,'split');add('run',+n.run,'Laufen',`Lauf ${i} von ${n.reps} · 75 m`,{rep:i,dist:i*100-25});
+   if(i<n.reps){e(T,'stop',i%5===0?`${i} geschafft. Gehen`:'Gehen');add('walk',+n.walk,'Gehen',`25 m gehen · danach Lauf ${i+1}`,{rep:i,dist:i*100});pips(T)}}
+  e(T,'end','Geschafft. Test beendet')}
+ if(t==='sprint'){for(let i=1;i<=n.reps;i++){e(T,'go',`Sprint ${i}`);add('run',+n.norm,'Sprint',`Sprint ${i} von ${n.reps} · Norm ${de(n.norm,2)} s`,{rep:i});
+   if(i<n.reps){const p=Math.max(5,n.pause-n.norm);e(T,'stop');add('walk',p,'Zurückgehen',`Nächster Sprint: ${i+1} von ${n.reps}`,{rep:i});e(T-10,'warn','Noch 10 Sekunden');pips(T)}}
+  e(T,'end','Sprints beendet')}
+ if(t==='cooper'){const D=n.min*60;e(T,'go','Los');const s0=T;add('run',D,'Laufen',`${n.min} Minuten · Ziel ${de(n.dist,0)} m`);
+  for(let m=1;m<n.min;m++)e(s0+m*60,'split',`Noch ${n.min-m} ${n.min-m===1?'Minute':'Minuten'}`);
+  e(s0+D-30,'split','Noch 30 Sekunden');pips(s0+D);e(s0+D,'end','Stopp')}
+ if(t==='sds'){const W=[[16,22,16],[15,20,15],[13,18,13],[13,18,13],[13,18,13]];const tot=n.sets*n.reps;let k=0;
+  for(let s=1;s<=n.sets;s++)for(let r=1;r<=n.reps;r++){k++;const tm=(n.warm&&s===1)?W[(r-1)%5]:[+n.a,+n.b,+n.a];const lab=`Serie ${s}, Wdh. ${r}`;
+   const run=(d,title,dist,splits)=>{e(T,'go');if(o.split)splits.forEach(f=>e(T+d*f,'split'));add('run',d,title,`${lab} · ${dist} m`,{rep:k})};
+   run(tm[0],'Single A → D',n.dS,[1/3,2/3]);e(T,'stop');add('rest',+n.rest,'Pause',`Gleich: Double`,{rep:k});pips(T);
+   run(tm[1],'Double D → Stange → D',n.dD,[.5]);e(T,'stop');add('rest',+n.rest,'Pause','Gleich: Single zurück',{rep:k});pips(T);
+   run(tm[2],'Single D → A',n.dS,[1/3,2/3]);
+   if(k<tot){const p=+n.repRest+(r===n.reps?+n.setRest:0);e(T,'stop',r===n.reps?`Serie ${s} beendet`:`${k} von ${tot}`);add('rest',p,r===n.reps?'Serienpause':'Erholung',`Nächste: Wdh. ${k+1} von ${tot}`,{rep:k,done:k});pips(T)}}
+  e(T,'end','Test beendet')}
+ if(t==='ariet'){let last=0;for(const s of SH){const half=20/(s.v/3.6);
+   e(T,s.l!==last?'level':'go',s.l!==last?`Level ${de(s.l,1)}`:null);last=s.l;if(o.split)e(T+half,'split');
+   add('run',2*half,s.fw?'Vorwärts':'Seitwärts',`Level ${de(s.l,1)} · Shuttle ${s.i} · ${s.fw?'B → D → B':'B → C → B'}`,{sh:s});
+   e(T,'stop');add('rest',5,'Erholung',`Zu A und zurück · ${de(s.cum,0)} m`,{sh:s,done:1});}
+  e(T,'end','Ende der Levels')}
+ return{seg,ev:ev.sort((a,b)=>a.t-b.t),end:T}}
+
+/* ---------- Töne ---------- */
+const PAT={go:[[0,1320,.45]],stop:[[0,880,.15],[.23,880,.15]],warn:[[0,660,.1]],split:[[0,1760,.07]],level:[[0,990,.12],[.16,1320,.12],[.32,1760,.25]],end:[[0,1320,.3],[.4,1320,.3],[.8,1320,.6]],none:[]};
+function tone(ctx,at,f,d){const o=ctx.createOscillator(),g=ctx.createGain();o.type='square';o.frequency.value=f;
+ g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.22,at+.006);g.gain.setValueAtTime(.22,at+d-.012);g.gain.linearRampToValueAtTime(0,at+d);
+ o.connect(g).connect(ctx.destination);o.start(at);o.stop(at+d+.03)}
+const AND=window.Android||null;const hush=()=>{try{AND?AND.stopSpeak():speechSynthesis.cancel()}catch(e){}};
+let voice=null;function speak(txt){if(!S.opts.voice||!txt)return;if(AND){try{AND.speak(String(txt))}catch(e){}return}if(!('speechSynthesis' in window))return;try{
+ if(!voice)voice=speechSynthesis.getVoices().find(v=>/^de/i.test(v.lang))||null;const u=new SpeechSynthesisUtterance(txt);u.lang='de-DE';if(voice)u.voice=voice;u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
+
+/* ---------- Laufzeit ---------- */
+let R=null;
+async function start(){const t=S.tab,n=curNorm(t);const plan=build(t,n,S.opts);let ctx;
+ try{ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume()}catch(e){$('sub').textContent='Audio konnte nicht gestartet werden.';return}
+ R={t,n,plan,ctx,t0:ctx.currentTime+.15,ei:0,si:0,si2:0,paused:false,laps:0,lock:null};
+ try{R.lock=await navigator.wakeLock?.request('screen')}catch(e){}
+ R.timer=setInterval(tick,40);requestAnimationFrame(frame);uiRun(true)}
+function tick(){if(!R||R.paused)return;const now=R.ctx.currentTime,ev=R.plan.ev;
+ while(R.ei<ev.length&&R.t0+ev[R.ei].t<now+.4){const x=ev[R.ei++];for(const[o,f,d]of PAT[x.type])tone(R.ctx,Math.max(now,R.t0+x.t+o),f,d)}
+ while(R.si<ev.length&&R.t0+ev[R.si].t<=now+.02){const x=ev[R.si++];if(x.say&&now-(R.t0+x.t)<1.5)speak(x.say)}}
+function elapsed(){return R?R.ctx.currentTime-R.t0:0}
+function frame(){if(!R)return;const el=elapsed(),p=R.plan;
+ if(el>=p.end+.4){finish(true);return}
+ let s=p.seg[0];for(const g of p.seg){if(el>=g.t0)s=g;else break}
+ const rem=s.t0+s.dur-Math.max(el,0);const ph=$('ph');ph.textContent=s.title;ph.className='ph '+s.kind;
+ $('big').textContent=rem<10?de(Math.max(rem,0).toFixed(1),1).replace(/^(\d+)$/,'$1,0'):fmt(rem);
+ let sub=s.sub;if(R.t==='cooper')sub+=` · ${R.laps} Runden = ${de(R.laps*S.opts.track,0)} m`;$('sub').textContent=sub;
+ $('prog').style.width=Math.min(100,Math.max(0,el)/p.end*100)+'%';$('el').textContent=fmt(Math.max(el,0))+' / '+fmt(p.end);
+ const i=p.seg.indexOf(s),nx=p.seg[i+1];$('nx').textContent=nx?'Als Nächstes: '+nx.title:'Letzte Phase';
+ requestAnimationFrame(frame)}
+function pause(){if(!R)return;R.paused=!R.paused;
+ if(R.paused){R.ctx.suspend();hush();$('bPause').textContent='Weiter'}
+ else{R.ctx.resume();$('bPause').textContent='Pause'}}
+function stopRun(){if(!R)return null;clearInterval(R.timer);try{R.ctx.close()}catch(e){}hush();try{R.lock?.release()}catch(e){}
+ const r=R;R=null;uiRun(false);return r}
+function finish(full){const el=R?elapsed():0;const r=stopRun();if(!r)return;showResult(r,el,full)}
+function uiRun(on){$('bStart').classList.toggle('hide',on);$('bPause').classList.toggle('hide',!on);$('bStop').classList.toggle('hide',!on);
+ $('bLap').classList.toggle('hide',!(on&&S.tab==='cooper'));$('bPause').textContent='Pause';$('tabs').querySelectorAll('button').forEach(b=>b.disabled=on);$('norm').disabled=on}
+
+/* ---------- Ergebnis ---------- */
+function showResult(r,el,full){const{t,n,plan}=r;const done=plan.seg.filter(g=>g.kind==='run'&&g.t0+g.dur<=el+.05);
+ const f=$('res');let h=`<h2>${full?'Test beendet':'Test gestoppt'} · ${esc(TESTS[t].name)}</h2><div class="grid">`;
+ h+=`<div><label for="rDate">Datum</label><input id="rDate" type="date" value="${today()}"></div>`;
+ if(t==='interval')h+=`<div><label for="rA">Läufe geschafft</label><input id="rA" type="number" min="0" value="${done.length}"></div><div><label for="rB">Normverfehlungen</label><input id="rB" type="number" min="0" value="0"></div>`;
+ if(t==='sprint')h+=`<div style="grid-column:1/-1"><label for="rT">Zeiten in s (mit Leerzeichen getrennt)</label><input id="rT" inputmode="decimal" placeholder="z. B. 5,9 6,0 6,1 6,0 6,2 6,1"></div><div><label for="rB">Fehlversuche über Norm</label><input id="rB" type="number" min="0" value="0"></div>`;
+ if(t==='cooper')h+=`<div><label for="rA">Strecke (m)</label><input id="rA" type="number" min="0" step="10" value="${r.laps*S.opts.track}"></div>`;
+ if(t==='sds'){const reps=new Set(done.filter(g=>g.title==='Single D → A').map(g=>g.rep)).size;h+=`<div><label for="rA">Wiederholungen geschafft (von ${n.sets*n.reps})</label><input id="rA" type="number" min="0" value="${reps}"></div><div><label for="rB">Fehlläufe</label><input id="rB" type="number" min="0" value="0"></div>`}
+ if(t==='ariet'){const ls=done.length?done[done.length-1].sh:SH[0];h+=`<div><label for="rL">Erreichtes Level-Shuttle</label><select id="rL">${SH.map(s=>`<option value="${s.k}"${s===ls?' selected':''}>${s.tag} · ${s.cum} m</option>`).join('')}</select></div>`}
+ h+=`<div style="grid-column:1/-1"><label for="rN">Notiz</label><input id="rN" placeholder="Wetter, Platz, Gefühl …"></div></div><div class="verdict" id="rV"></div>
+ <div class="ctl"><button class="go" type="submit">Ergebnis speichern</button><button class="ps" type="button" id="rX">Verwerfen</button></div>`;
+ f.innerHTML=h;f.classList.remove('hide');$('live').classList.add('hide');f._ctx={t,n};f.oninput=()=>verdict();verdict();
+ $('rX').onclick=()=>closeRes()}
+function evalRes(){const{t,n}=$('res')._ctx;const v=id=>$(id)?Number(String($(id).value).replace(',','.'))||0:0;let o;
+ if(t==='interval'){const a=v('rA'),b=v('rB');o={value:a,unit:'Läufe',target:+n.reps,txt:`${a} von ${n.reps} Läufen${b?`, ${b}× verfehlt`:''}`,pass:a>=n.reps&&b<=1}}
+ if(t==='sprint'){const ts=($('rT').value.match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>+x.replace(',','.'));const b=v('rB');const mx=ts.length?Math.max(...ts):null;
+  o={value:mx,unit:'s',low:1,target:+n.norm,txt:ts.length?`Bestzeit ${de(Math.min(...ts),2)} s, langsamste ${de(mx,2)} s`:'Ohne Zeiten',pass:b<=1&&(mx==null||ts.filter(x=>x>n.norm).length<=1)}}
+ if(t==='cooper'){const a=v('rA');o={value:a,unit:'m',target:+n.dist,txt:`${de(a,0)} m in ${n.min} min`,pass:a>=n.dist}}
+ if(t==='sds'){const a=v('rA'),b=v('rB'),tot=n.sets*n.reps;o={value:a,unit:'Wdh.',target:tot,txt:`${a} von ${tot} Wiederholungen${b?`, ${b} Fehlläufe`:''}`,pass:a>=tot&&b<=n.miss}}
+ if(t==='ariet'){const s=SH[v('rL')-1]||SH[0];const tg=shByTag(n.target);o={value:s.cum,unit:'m',target:tg?tg.cum:null,txt:`Level ${s.tag} · ${de(s.cum,0)} m`,pass:tg?s.k>=tg.k:false}}
+ return o}
+function verdict(){const o=evalRes();const el=$('rV');el.textContent=o.pass?'Norm erfüllt':'Norm nicht erfüllt';el.className='verdict '+(o.pass?'ok':'no')}
+function closeRes(){$('res').classList.add('hide');$('live').classList.remove('hide');idle()}
+$('res').addEventListener('submit',ev=>{ev.preventDefault();const{t,n}=$('res')._ctx;const o=evalRes();
+ S.results.push({id:Date.now().toString(36),date:$('rDate').value||today(),test:t,norm:n.label,note:$('rN').value.slice(0,200),...o});save();closeRes();
+ const b=$('ph');b.textContent='Gespeichert';});
+
+/* ---------- WAV-Export ---------- */
+async function wav(){const t=S.tab,n=curNorm(t),p=build(t,n,S.opts);const sr=11025,len=Math.ceil((p.end+3)*sr);
+ const pcm=new Int16Array(len);for(const x of p.ev)for(const[o,f,d]of PAT[x.type]){const s0=Math.floor((x.t+o)*sr),N=Math.floor(d*sr);
+  for(let i=0;i<N&&s0+i<len;i++){const env=Math.min(1,i/60,(N-i)/60);const a=Math.sin(2*Math.PI*f*i/sr)+(f*3<sr/2?.3*Math.sin(6*Math.PI*f*i/sr):0);pcm[s0+i]=Math.max(-32767,Math.min(32767,a*env*21000))}}
+ const buf=new ArrayBuffer(44+pcm.length*2),dv=new DataView(buf);const w=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');dv.setUint32(4,36+pcm.length*2,true);w(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,pcm.length*2,true);
+ new Int16Array(buf,44).set(pcm);
+ const name=('Lauftest '+TESTS[t].tab+' '+n.label).replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/Ä/g,'Ae').replace(/Ö/g,'Oe').replace(/Ü/g,'Ue').replace(/ß/g,'ss').normalize('NFKD').replace(/[^\w .-]+/g,' ').replace(/\s+/g,' ').trim().slice(0,80)+'.wav';
+ const note=$('wavNote');
+ if(AND&&AND.wavBegin){try{AND.wavBegin(name);const u8=new Uint8Array(buf),CH=786432;for(let i=0;i<u8.length;i+=CH){let b='';const part=u8.subarray(i,i+CH);for(let j=0;j<part.length;j+=8192)b+=String.fromCharCode.apply(null,part.subarray(j,j+8192));AND.wavChunk(btoa(b))}
+  note.textContent=AND.wavEnd()||`„${name}“ gespeichert.`}catch(e){note.textContent='Speichern fehlgeschlagen.'}return}
+ const blob=new Blob([buf],{type:'audio/wav'});
+ if(!window.claude){try{const url=URL.createObjectURL(blob),l=document.createElement('a');l.href=url;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);note.textContent=`„${name}“ wird heruntergeladen (${fmt(p.end+3)} min).`}catch(e){note.textContent='Download nicht möglich.'}return}
+ try{const d=await claude.use('downloads');if(!d)throw 0;await d.save({filename:name,data:blob});note.textContent=`„${name}“ gespeichert (${fmt(p.end+3)} min).`}
+ catch(e){note.textContent='Der Download wurde nicht gestartet. Öffne die App direkt auf claude.ai, um die Datei zu speichern.'}}
+
+/* ---------- Oberfläche ---------- */
+function tabs(){$('tabs').innerHTML=Object.entries(TESTS).map(([k,v])=>`<button role="tab" data-t="${k}" aria-selected="${S.tab===k}">${v.tab}</button>`).join('')+`<button role="tab" data-t="hist" aria-selected="${S.tab==='hist'}">Verlauf</button>`}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||R)return;S.tab=b.dataset.t;save();render()});
+function summary(t,n){if(t==='interval')return`${n.reps} × 75 m in ${de(n.run)} s · 25 m gehen in ${de(n.walk)} s · ${de(n.reps*100,0)} m`;
+ if(t==='sprint')return`${n.reps} × 40 m in max. ${de(n.norm,2)} s · Start alle ${n.pause} s`;
+ if(t==='cooper')return`${n.min} Minuten · Ziel ${de(n.dist,0)} m`;
+ if(t==='sds')return`${n.sets} × ${n.reps} Wdh. · ${de(n.a)}–${de(n.b)}–${de(n.a)} s · ${n.dS} m / ${n.dD} m${n.warm?' · mit Einlauf-Serie':''}`;
+ if(t==='ariet'){const s=shByTag(n.target);return s?`Ziel Level ${s.tag} · ${de(s.cum,0)} m · Start mit 11,5 km/h`:'Ziel unbekannt, Format z. B. 15-3'}}
+function idle(){if(R||S.tab==='hist')return;const t=S.tab,n=curNorm(t),p=build(t,n,S.opts);const ph=$('ph');ph.textContent=TESTS[t].name;ph.className='ph';
+ $('big').textContent=fmt(p.end);$('sub').textContent=summary(t,n);$('prog').style.width='0';$('el').textContent='00:00 / '+fmt(p.end);$('nx').textContent='Dauer inkl. 10 s Vorlauf'}
+function side(){const t=S.tab,l=norms(t),n=curNorm(t);$('tTitle').textContent=TESTS[t].name;
+ $('norm').innerHTML=l.map(x=>`<option value="${esc(x.id)}"${x.id===n.id?' selected':''}>${esc(x.label)}${x.pre?'':' (eigene)'}</option>`).join('');
+ $('sum').textContent=summary(t,n);$('nnote').textContent=n.note||'';$('how').innerHTML=FIG[t]+HOW[t];
+ $('trackBox').classList.toggle('hide',t!=='cooper');$('oTrack').value=S.opts.track;$('oVoice').checked=S.opts.voice;$('oSplit').checked=S.opts.split;
+ $('oSplit').parentElement.classList.toggle('hide',!(t==='sds'||t==='ariet'||t==='interval'));
+ $('eLabel').value=n.label;$('eFields').innerHTML=FIELDS[t].map(([k,lab,st])=>`<div><label for="f_${k}">${lab}</label><input id="f_${k}" ${st==='t'?'':`type="number" step="${st}" inputmode="decimal"`} value="${esc(n[k])}"></div>`).join('');
+ $('eDel').textContent=n.pre?'Auf Standard zurücksetzen':'Norm löschen'}
+function readEd(){const t=S.tab,o={label:$('eLabel').value.trim().slice(0,80)||'Eigene Norm'};for(const[k,,st]of FIELDS[t]){const v=$('f_'+k).value;o[k]=st==='t'?v.trim():Math.max(0,Number(String(v).replace(',','.'))||0)}
+ for(const k of['reps','sets','min'])if(k in o)o[k]=Math.max(1,Math.round(o[k]));return o}
+$('eApply').onclick=()=>{const t=S.tab,n=curNorm(t),o=readEd();if(n.pre)S.ov[t+':'+n.id]=o;else{const c=S.custom[t];const i=c.findIndex(x=>x.id===n.id);c[i]={...c[i],...o}}save();render()};
+$('eNew').onclick=()=>{const t=S.tab,o=readEd();const id='c'+Date.now().toString(36);(S.custom[t]=S.custom[t]||[]).push({id,...o});S.sel[t]=id;save();render()};
+$('eDel').onclick=()=>{const t=S.tab,n=curNorm(t);if(n.pre)delete S.ov[t+':'+n.id];else{S.custom[t]=S.custom[t].filter(x=>x.id!==n.id);delete S.sel[t]}save();render()};
+$('norm').onchange=e=>{S.sel[S.tab]=e.target.value;save();render()};
+$('oVoice').onchange=e=>{S.opts.voice=e.target.checked;save()};
+$('oSplit').onchange=e=>{S.opts.split=e.target.checked;save();idle()};
+$('oTrack').onchange=e=>{S.opts.track=Math.max(50,+e.target.value||400);save()};
+$('bStart').onclick=start;$('bPause').onclick=pause;$('bStop').onclick=()=>finish(false);$('bLap').onclick=()=>{if(R){R.laps++;speak(`${R.laps}`)}};
+$('bWav').onclick=wav;
+
+/* ---------- Verlauf ---------- */
+function hist(){const t=$('hTest').value||'interval';const L=S.results.filter(r=>r.test===t).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+ $('hBody').innerHTML=L.slice().reverse().map(r=>`<tr><td>${esc(new Date(r.date+'T12:00').toLocaleDateString('de-DE'))}</td><td>${esc(r.norm)}</td><td class="n">${esc(r.txt)}</td><td class="${r.pass?'ok':'no'}">${r.pass?'bestanden':'nicht bestanden'}</td><td>${esc(r.note)}</td><td><button type="button" data-del="${esc(r.id)}" aria-label="Eintrag löschen">Löschen</button></td></tr>`).join('')||`<tr><td colspan="6">Noch keine Ergebnisse für diesen Test. Lauf einen Test und speichere das Ergebnis.</td></tr>`;
+ chart(L)}
+$('hBody').addEventListener('click',e=>{const id=e.target.dataset?.del;if(!id)return;S.results=S.results.filter(r=>r.id!==id);save();hist()});
+$('hTest').onchange=hist;
+let CL=[];const svg=$('chart');
+function chart(L){CL=L.filter(r=>r.value!=null);draw()}
+function draw(){const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+ if(CL.length===0){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".6" font-size="15">Hier erscheint dein Verlauf, sobald Ergebnisse gespeichert sind.</text>`;return}
+ const small=W<520,m={l:small?44:56,r:16,t:22,b:small?28:36};const vals=CL.map(r=>r.value),tg=CL[CL.length-1].target;
+ let lo=Math.min(...vals,tg??Infinity),hi=Math.max(...vals,tg??-Infinity);const pad=(hi-lo||Math.abs(hi)*.1||1)*.15;lo-=pad;hi+=pad;
+ const x=i=>m.l+(CL.length===1?(W-m.l-m.r)/2:i*(W-m.l-m.r)/(CL.length-1)),y=v=>m.t+(hi-v)/(hi-lo)*(H-m.t-m.b);
+ const unit=CL[0].unit;let g='';const ticks=4;for(let i=0;i<=ticks;i++){const v=lo+(hi-lo)*i/ticks;g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".1"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${de(v,unit==='s'?2:0)}</text>`}
+ if(tg!=null)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(tg)}" y2="${y(tg)}" stroke="#e0262b" stroke-width="2" stroke-dasharray="6 5"/><text x="${W-m.r}" y="${y(tg)-6}" text-anchor="end" font-size="12" fill="#e0262b">Norm ${de(tg,unit==='s'?2:0)} ${unit}</text>`;
+ g+=`<polyline fill="none" stroke="currentColor" stroke-width="2.5" points="${CL.map((r,i)=>x(i)+','+y(r.value)).join(' ')}"/>`;
+ CL.forEach((r,i)=>{g+=`<circle cx="${x(i)}" cy="${y(r.value)}" r="6" fill="${r.pass?'#17803d':'#e0262b'}" stroke="var(--card)" stroke-width="2"><title>${esc(r.date)}: ${esc(r.txt)}</title></circle>`;
+  if(!small||i===0||i===CL.length-1)g+=`<text x="${x(i)}" y="${H-10}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".6">${esc(r.date.slice(8,10)+'.'+r.date.slice(5,7)+'.')}</text>`});
+ svg.innerHTML=g}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+$('bCsv').onclick=async()=>{const rows=[['Datum','Test','Norm','Ergebnis','Wert','Einheit','Bestanden','Notiz']].concat(S.results.map(r=>[r.date,TESTS[r.test]?.name,r.norm,r.txt,r.value,r.unit,r.pass?'ja':'nein',r.note]));
+ const csv=rows.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(';')).join('\n');try{await navigator.clipboard.writeText(csv);$('bCsv').textContent='Kopiert'}catch(e){$('bCsv').textContent='Kopieren nicht möglich'}setTimeout(()=>$('bCsv').textContent='Als CSV kopieren',2000)};
+
+function render(){tabs();const h=S.tab==='hist';$('stage').classList.toggle('hide',h);$('hist').classList.toggle('hide',!h);
+ if(h){$('hTest').innerHTML=Object.entries(TESTS).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');const last=S.results[S.results.length-1];if(last)$('hTest').value=last.test;hist()}
+ else{side();idle()}}
+render();
+
+/* ---------- Konto-Speicher ---------- */
+(async()=>{try{const u=await claude.use('user');const d=await claude.use('db');if(!u||!d)return;const id=await u.id();if(!id)return;db=d;uid=id;
+ const snap=await db.doc('data/users/'+uid+'/state').get();
+ if(snap.exists){const j=JSON.parse(snap.data().json||'{}');if((j.upd||0)>(S.upd||0)){S={...S,...j};try{localStorage.setItem('lauftest',JSON.stringify(S))}catch(e){}if(!R)render()}else if((S.upd||0)>(j.upd||0))pushDb()}
+ else if(S.results.length||Object.keys(S.custom).length)pushDb();
+ $('sync').textContent='Ergebnisse sind in deinem Konto gespeichert und auf allen Geräten verfügbar.'}catch(e){}})();
+}
+</script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+</body>
+</html>
